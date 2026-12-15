@@ -1,0 +1,86 @@
+# Packs a folder (or files) into an archive named <prefix>-yyyyMMdd-HHmmss.<format> in
+# the target folder, so that backup.rotate can keep generations of it. The time stamp is
+# the local time of the run.
+apiVersion: runnel/v1
+kind: Action
+label: Back Up Folder
+description: Packs a folder or files into an archive with the date and time in its name
+category: files
+with:
+  source:
+    type: string
+    required: true
+    description: Folder or files to back up, relative to the project folder or absolute; wildcards are allowed in the name, e.g. data/*.csv
+    example: D:\data
+  target:
+    type: string
+    required: true
+    description: Folder for the backups, relative to the project folder or absolute; created if missing
+    example: D:\backup\data
+  prefix:
+    type: string
+    default: backup
+    description: Start of the name of the archive; letters, digits, _, . and -
+  format:
+    type: string
+    default: zip
+    enum: [zip, tar.gz]
+    description: Format of the archive
+outputs:
+  path:
+    type: string
+    description: Path of the archive
+    value: "{{ results.pack.output.path }}"
+  name:
+    type: string
+    description: Name of the archive
+    value: "{{ results.name.output }}"
+  size:
+    type: integer
+    description: Size of the archive in bytes
+    value: "{{ results.pack.output.size }}"
+  count:
+    type: integer
+    description: Number of entries packed (files and empty folders)
+    value: "{{ results.pack.output.count }}"
+errors: Fails when the prefix has other characters than letters, digits, _, . and -, when source matches nothing, or when an archive of the same name exists (two backups in the same second).
+example: |
+  type: backup.folder
+  with:
+    source: D:\data
+    target: D:\backup\data
+    prefix: data
+actions:
+  - id: start
+    type: core.start
+  - id: name
+    type: core.script
+    with:
+      script: |
+        if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(params.prefix)) {
+          throw new Error('prefix "' + params.prefix + '" is not allowed: use letters, digits, _, . and -, starting with a letter or digit');
+        }
+        return params.prefix + '-' + params.stamp + '.' + params.format;
+      params:
+        prefix: "{{ with.prefix }}"
+        stamp: "{{ formatDate(now(), 'yyyyMMdd-HHmmss') }}"
+        format: "{{ with.format }}"
+  - id: mkdir
+    type: file.mkdir
+    with:
+      path: "{{ with.target }}"
+  - id: pack
+    type: archive.create
+    with:
+      source: "{{ with.source }}"
+      target: "{{ with.target }}/{{ results.name.output }}"
+      ifExists: fail
+links:
+  - { from: start, to: name }
+  - { from: name, to: mkdir }
+  - { from: mkdir, to: pack }
+layout:
+  start: { x: 40, y: 120 }
+  name:  { x: 280, y: 120 }
+  mkdir: { x: 520, y: 120 }
+  pack:  { x: 760, y: 120 }

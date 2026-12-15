@@ -1,0 +1,9 @@
+# runnel-plugin-backup: back up folders and keep generations, only from composite
+# actions (ADR 0034 of Runnel), without a program. Copy this folder into the project
+# (e.g. plugins/backup/), then: runnel plugins trust <project>
+kind: Plugin
+apiVersion: runnel/v1
+version: 0.1.0
+description: Back up folders and keep generations of backups
+namespace: backup
+requires: ">=1.1"           # plugins without a program need Runnel 1.1

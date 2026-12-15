@@ -1,0 +1,96 @@
+# Removes old backups of a folder and keeps generations: the newest n, and the newest
+# of each of the last days, weeks, months and years. Only files named like the backups
+# of backup.folder (<prefix>-yyyyMMdd-HHmmss.<ending>) are considered; the newest backup
+# is always kept. dryRun: true only reports what would be removed.
+apiVersion: runnel/v1
+kind: Action
+label: Rotate Backups
+description: Removes old backups of a folder and keeps generations (last n, daily, weekly, monthly, yearly)
+category: files
+with:
+  folder:
+    type: string
+    required: true
+    description: Folder with the backups, relative to the project folder or absolute
+    example: D:\backup\data
+  prefix:
+    type: string
+    default: backup
+    description: Start of the names of the backups, as in backup.folder; other files stay untouched
+  keepLast:
+    type: integer
+    default: 0
+    description: Keep the newest n backups
+  daily:
+    type: integer
+    default: 7
+    description: Keep the newest backup of each of the last n days that have one
+  weekly:
+    type: integer
+    default: 4
+    description: Keep the newest backup of each of the last n weeks (ISO weeks, starting on Monday) that have one
+  monthly:
+    type: integer
+    default: 12
+    description: Keep the newest backup of each of the last n months that have one
+  yearly:
+    type: integer
+    default: 0
+    description: Keep the newest backup of each of the last n years that have one
+  dryRun:
+    type: boolean
+    default: false
+    description: Only report what would be removed, remove nothing
+outputs:
+  kept:
+    type: list
+    description: Names of the kept backups, newest first
+    value: "{{ results.select.output.keep }}"
+  removed:
+    type: list
+    description: Names of the removed backups and their .sha256 files; with dryRun, those that would be removed
+    value: "{{ results.select.output.remove }}"
+  ignored:
+    type: list
+    description: Names in the folder that are no backups of this prefix
+    value: "{{ results.select.output.ignored }}"
+errors: Fails when the folder does not exist, the prefix has other characters than letters, digits, _, . and -, a count is negative, or a file cannot be removed.
+example: |
+  type: backup.rotate
+  with:
+    folder: D:\backup\data
+    prefix: data
+    daily: 7
+    weekly: 4
+    monthly: 12
+actions:
+  - id: start
+    type: core.start
+  - id: select
+    type: backup.select
+    with:
+      folder: "{{ with.folder }}"
+      prefix: "{{ with.prefix }}"
+      keepLast: "{{ with.keepLast }}"
+      daily: "{{ with.daily }}"
+      weekly: "{{ with.weekly }}"
+      monthly: "{{ with.monthly }}"
+      yearly: "{{ with.yearly }}"
+  - id: report
+    type: core.log
+    with:
+      message: "{{ with.dryRun ? 'Dry run: would keep' : 'Keeping' }} {{ len(results.select.output.keep) }} backups, {{ with.dryRun ? 'would remove' : 'removing' }} {{ len(results.select.output.remove) }} files"
+  - id: delete
+    type: file.delete
+    forEach: "{{ results.select.output.remove }}"
+    with:
+      path: "{{ with.folder }}/{{ row }}"
+links:
+  - { from: start, to: select }
+  - { from: select, to: report }
+  - { from: report, to: delete, when: "{{ !with.dryRun && len(results.select.output.remove) > 0 }}" }
+layout:
+  start:  { x: 40, y: 120 }
+  select: { x: 280, y: 120 }
+  report: { x: 520, y: 120 }
+  delete: { x: 760, y: 120 }

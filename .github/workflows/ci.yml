@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "37 5 * * 1" # weekly: new commits on main of Runnel
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Oldest Runnel the plugin supports (requires in backup/backup.plugin.yaml); raise both
+  # together. Until Runnel 1.1.0 is out, the newest pre-release of 1.1.
+  RUNNEL_VERSION: 1.1.0-alpha.2
+
+jobs:
+  test:
+    name: Rules (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: make test
+
+  runnel-release:
+    name: Runnel release (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download Runnel ${{ env.RUNNEL_VERSION }}
+        run: echo "RUNNEL=$(ci/get-runnel.sh "$RUNNEL_VERSION")" >> "$GITHUB_ENV"
+      - name: Trust, validate and run the plugin
+        run: bash ci/check.sh
+
+  runnel-main:
+    name: Runnel (main)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: runnelhq/runnel
+          path: runnel
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: runnel/go.mod
+          check-latest: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build Runnel (without editor)
+        run: make -C runnel build-go
+      - name: Trust, validate and run the plugin
+        run: make check RUNNEL_BIN=runnel/bin/runnel
+
+  dist:
+    name: Release archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make dist
+      - name: Archive holds only the plugin folder
+        run: |
+          unzip -Z1 dist/runnel-plugin-backup_*.zip | tee files.txt
+          if grep -v '^backup/' files.txt; then echo "::error::files outside backup/"; exit 1; fi
+          grep -qx 'backup/backup.plugin.yaml' files.txt
+          grep -qx 'backup/LICENSE' files.txt

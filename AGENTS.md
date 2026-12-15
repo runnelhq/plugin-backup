@@ -1,0 +1,61 @@
+# AGENTS.md – Hinweise für KI-Agenten
+
+Regeln für dieses Repository. Es gelten zusätzlich die Regeln von Runnel
+([AGENTS.md](https://github.com/runnelhq/runnel/blob/main/AGENTS.md)) sinngemäß, für Plugins
+[docs/dev/PLUGINS.md](https://github.com/runnelhq/runnel/blob/main/docs/dev/PLUGINS.md) und für zusammengesetzte Actions
+[ADR 0034](https://github.com/runnelhq/runnel/blob/main/docs/adr/0034-zusammengesetzte-bausteine.md).
+
+## Projekt
+
+Offizielles Runnel-Plugin `backup` (P19 der
+[Plugin-Roadmap](https://github.com/runnelhq/runnel/blob/main/docs/PLUGINS-ROADMAP.md#sicherung-plugin-backup)):
+Ordner und Datenbanken sichern, prüfen, auslagern und nach Generationen aufräumen. **Nur zusammengesetzte Actions aus
+YAML und Skripte für `core.script`, kein Programm** (`executable` fehlt in `backup.plugin.yaml`). Offene Schritte stehen
+in den Issues.
+
+## Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Regeln der Aufbewahrung testen | `make test` (Node 22, `node --test`) |
+| Mit echtem Runnel prüfen | `make check RUNNEL_BIN=<pfad>/runnel` – Beispielprojekt mit Plugin anlegen, freigeben, `validate`, Workflows ausführen und Ergebnisse prüfen (`ci/check.sh`) |
+| Runnel-Release laden | `ci/get-runnel.sh 1.1.0-alpha.2` → gibt den Pfad des Programms aus (unter `bin/`) |
+| Release-Archiv | `make dist` → `dist/runnel-plugin-backup_<version>.zip` und `SHA256SUMS` |
+
+**Vor jedem Push:** `make test` und `make check` grün.
+
+## Struktur
+
+| Pfad | Inhalt |
+|---|---|
+| `backup/` | **der Plugin-Ordner**, genau so, wie er ins Projekt kommt (`plugins/backup/`); nur, was zum Plugin gehört – jede Datei geht in den Hash der Freigabe ein |
+| `backup/backup.plugin.yaml` | Name, Version, Namensraum, `requires` |
+| `backup/actions/` | eine Datei `<name>.action.yaml` je Baustein (`backup.<name>`); interne Helfer mit `internal: true` |
+| `backup/scripts/` | JavaScript für `core.script`, als CommonJS-Modul (`module.exports`), ohne Node-APIs und ohne Uhr, damit es in Runnel und mit `node --test` gleich läuft |
+| `test/` | Tests der Skripte mit `node --test` |
+| `example/` | Beispielprojekt ohne Plugin-Ordner (`ci/check.sh` kopiert ihn hinein) |
+| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, Workflows nur für die Prüfung |
+
+## Konventionen
+
+- **Sprache:** Texte in den Bausteinen (`label`, `description`, Meldungen, Kommentare) und im Code **englisch**;
+  README, CHANGELOG, Issues, PR-Texte und Commit-Nachrichten **deutsch**.
+- **Bausteine** nutzen nur Kern-Typen und Bausteine des eigenen Namensraums. Werte kommen nur über `with:`; feste Pfade
+  gibt es nicht. Jeder Baustein hat `label`, `description`, Beschreibung je Feld und Output, `errors` und `example`.
+- **Löschen** nur, was das Plugin selbst angelegt hat (Muster `<prefix>-yyyyMMdd-HHmmss.<endung>` und die zugehörige
+  `.sha256`); die neueste Sicherung bleibt immer. Jede Änderung an `scripts/select.js` kommt mit Tests in
+  `test/select.test.js`, jede neue Fähigkeit eines Bausteins mit einer Prüfung in `ci/check.sh`.
+- **Zeiten** stehen im Namen der Sicherung (lokale Zeit des Laufs); die Regeln lesen sie aus dem Namen, nicht aus
+  `modified`.
+- **Version** in `backup/backup.plugin.yaml` (SemVer, passt zum Tag); `requires` und `RUNNEL_VERSION` in
+  `.github/workflows/ci.yml` gemeinsam anheben. Für Anwender sichtbare Änderungen in `CHANGELOG.md` unter
+  „unveröffentlicht“.
+- **Zeilenenden** LF (`.gitattributes`), damit der Hash der Freigabe auf jedem System gleich ist.
+
+## Arbeitsweise
+
+- Ein Schritt = ein Issue = ein PR. Commit-Nachrichten und PR-Titel deutsch: `<Art oder Nr.>: <Inhalt>`, z. B.
+  `P81: backup.sqlserver`, `Fix: …`, `Q-Doku: …`.
+- Fehlt im Kern etwas, das ein Baustein braucht: Issue in `runnelhq/runnel`, nicht im Plugin umgehen.
+- Nicht tun: Tests abschwächen, um die CI grün zu bekommen; Programme oder Abhängigkeiten ins Plugin aufnehmen ohne
+  Absprache (das Plugin ist der Pilot für Plugins ohne Programm).

@@ -1,0 +1,27 @@
+# Used by ci/check.sh: rotates the made-up backups in rotate-test/ with a fixed policy.
+kind: Workflow
+apiVersion: runnel/v1
+parameters:
+  - name: DRY_RUN
+    default: "true"
+outputs:
+  - name: KEPT
+    type: string
+    value: "{{ join(results.rotate.output.kept, ',') }}"
+  - name: REMOVED
+    type: int
+    value: "{{ len(results.rotate.output.removed) }}"
+actions:
+  - id: start
+    type: core.start
+  - id: rotate
+    type: backup.rotate
+    with:
+      folder: rotate-test
+      prefix: data
+      daily: 3
+      weekly: 2
+      monthly: 2
+      dryRun: "{{ '${DRY_RUN}' == 'true' }}"
+links:
+  - { from: start, to: rotate }

@@ -1,0 +1,34 @@
+# Backs up the folder data/ into backups/ and keeps 7 daily, 4 weekly and 12 monthly
+# backups (the defaults of backup.rotate). With a trigger at night, e.g.
+# triggers/nightly.trigger.yaml with schedule "0 2 * * *", it replaces a scheduled task
+# with robocopy and forfiles.
+kind: Workflow
+apiVersion: runnel/v1
+outputs:
+  - name: ARCHIVE
+    type: string
+    value: "{{ results.backup.output.name }}"
+  - name: KEPT
+    type: int
+    value: "{{ len(results.rotate.output.kept) }}"
+actions:
+  - id: start
+    type: core.start
+  - id: backup
+    type: backup.folder
+    with:
+      source: data
+      target: backups
+      prefix: data
+  - id: rotate
+    type: backup.rotate
+    with:
+      folder: backups
+      prefix: data
+links:
+  - { from: start, to: backup }
+  - { from: backup, to: rotate }
+layout:
+  start:  { x: 40, y: 120 }
+  backup: { x: 280, y: 120 }
+  rotate: { x: 520, y: 120 }

@@ -1,0 +1,8 @@
+# Example project for runnel-plugin-backup. The plugin folder backup/ of the repository
+# belongs in plugins/backup/ (ci/check.sh copies it there), then:
+#   runnel plugins trust example
+#   runnel run -v example/workflows/nightly.workflow.yaml
+kind: Project
+apiVersion: runnel/v1
+name: backup-example
+description: Backs up a folder every night and keeps generations
