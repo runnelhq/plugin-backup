@@ -9,11 +9,11 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | | |
 |---|---|
 | Namensraum | `backup` |
-| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify` |
+| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify`, `backup.offsite` |
 | Runnel | ab 1.1 (`requires: ">=1.1"`; Plugins ohne Programm) |
 | Lizenz | MIT |
 
-**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen, auf einen Server auslagern ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
+**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
 
 ## Installieren
 
@@ -139,6 +139,9 @@ Output: `newest`, `time`, `age` (z. B. `5h12m`). Die Meldung nennt die Sicherung
 `the newest backup with prefix "data" in backups, data-20261214-020000.zip, is 2d5h old; at most 1d2h is allowed`.
 Die Zeit kommt aus dem Namen; ein Wechsel zwischen Sommer- und Winterzeit zählt in echten Stunden.
 
+Mit `connection` (SFTP, FTPS, FTP, SharePoint oder OneDrive) prüft der Baustein einen Ordner auf einem Server, z. B. den
+von `backup.offsite`.
+
 ### `backup.verify` – Sicherung probeweise entpacken
 
 Entpackt eine Sicherung von `backup.folder` (`.zip`, `.tar.gz`, `.tgz`, `.tar`) in einen Unterordner
@@ -152,6 +155,24 @@ Für `.bak` von SQL Server prüft `backup.sqlserver` selbst (`verify`, `RESTORE 
 | `workFolder` | Pflicht | Ordner mit Platz für die entpackte Sicherung |
 
 Output: `name`, `files` (Anzahl der Dateien). Grenzen: höchstens 100 GB entpackt und 1.000.000 Einträge.
+
+### `backup.offsite` – Sicherung auf einen Server kopieren
+
+Lädt eine Sicherung über eine Connection des Aufrufers hoch (SFTP, FTPS, FTP, SharePoint oder OneDrive über `m365`),
+vergleicht die Größe auf dem Server mit der lokalen und räumt dort nach denselben Regeln auf wie `backup.rotate`. Der
+Präfix kommt aus dem Namen der Sicherung; auf dem Server löscht der Baustein nur Dateien dieses Musters (und ihre
+`.sha256`), die neueste bleibt immer. Eine Sicherung, die es auf dem Server schon gibt, wird nicht ersetzt.
+
+| Feld | | |
+|---|---|---|
+| `path` | Pflicht | die Sicherung, z. B. `{{ results.backup.output.path }}`; Name `<prefix>-yyyyMMdd-HHmmss.<endung>` |
+| `connection` | Pflicht | Connection des Servers (`sftp`, `ftps`, `ftp`, `m365`) |
+| `folder` | Pflicht | Ordner auf dem Server mit `/`, wird bei Bedarf angelegt |
+| `rotate` | `true` | `false`: nur hochladen, nichts löschen |
+| `keepLast`, `daily`, `weekly`, `monthly`, `yearly` | 0, 7, 4, 12, 0 | wie bei `backup.rotate`, für den Server |
+
+Output: `path` (auf dem Server), `size`, `kept`, `removed`. Zugangsdaten stehen nur in der Connection
+(`${secret:…}`); `runnel plugins` zeigt dafür „host from the caller“.
 
 ## Beispiel
 
@@ -192,6 +213,7 @@ Benutzer.
 make test                                # Regeln der Aufbewahrung (node --test)
 make check RUNNEL_BIN=$(ci/get-runnel.sh 1.1.0-alpha.2)   # mit echtem Runnel
 make check-sqlserver RUNNEL_BIN=…        # backup.sqlserver gegen SQL Server im Container (Docker)
+make check-sftp RUNNEL_BIN=…             # backup.offsite gegen einen SFTP-Server im Container (Docker)
 make dist                                # Release-Archiv
 ```
 

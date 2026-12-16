@@ -1,4 +1,5 @@
-# For monitoring: fails when the newest backup of a folder is older than maxAge, or when
+# For monitoring: fails when the newest backup of a folder, local or with a connection
+# on a server, is older than maxAge, or when
 # there is none, with a message an error workflow can pass on (e.g. by mail). The time of
 # a backup comes from its name (<prefix>-yyyyMMdd-HHmmss.<ending>, local time), as in
 # backup.rotate; files of other names do not count.
@@ -11,8 +12,14 @@ with:
   folder:
     type: string
     required: true
-    description: Folder with the backups, relative to the project folder or absolute
+    description: Folder with the backups, relative to the project folder or absolute; with connection the folder on the server
     example: \\nas\backup\sql
+  connection:
+    type: string
+    format: connection
+    connectionTypes: [sftp, ftps, ftp, m365]
+    default: ""
+    description: Connection of a server (SFTP, FTPS, FTP, SharePoint or OneDrive) with the folder, e.g. the one of backup.offsite; empty for a local folder
   prefix:
     type: string
     default: backup
@@ -34,7 +41,7 @@ outputs:
     type: string
     description: Age of the newest backup, e.g. 5h12m
     value: "{{ results.age.output.age }}"
-errors: Fails when there is no backup with this prefix in the folder, when the newest is older than maxAge (the message names it and its age), when the folder does not exist, or when prefix or maxAge are not allowed.
+errors: Fails when there is no backup with this prefix in the folder, when the newest is older than maxAge (the message names it and its age), when the folder does not exist, the connection fails, or when prefix or maxAge are not allowed.
 example: |
   type: backup.check-age
   with:
@@ -49,6 +56,12 @@ actions:
     with:
       folder: "{{ with.folder }}"
       pattern: "{{ with.prefix }}-*"
+  - id: remote
+    type: transfer.list
+    with:
+      connection: "{{ with.connection }}"
+      folder: "{{ with.folder }}"
+      pattern: "{{ with.prefix }}-*"
   - id: age
     type: core.script
     with:
@@ -57,9 +70,9 @@ actions:
         const where = 'with prefix "' + params.prefix + '" in ' + params.folder;
         return require('./scripts/age.js').checkAge(newest, params.now, params.maxAge, where);
       params:
-        names: "{{ map(results.list.output, #.name) }}"
+        names: "{{ map(with.connection == '' ? results.list.output : results.remote.output, #.name) }}"
         prefix: "{{ with.prefix }}"
-        folder: "{{ with.folder }}"
+        folder: "{{ with.connection == '' ? with.folder : with.connection + ':' + with.folder }}"
         maxAge: "{{ with.maxAge }}"
         now: "{{ now() }}"
   - id: check
@@ -68,11 +81,14 @@ actions:
       condition: "{{ results.age.output.ok }}"
       message: "{{ results.age.output.message }}"
 links:
-  - { from: start, to: list }
+  - { from: start, to: list, when: "{{ with.connection == '' }}" }
+  - { from: start, to: remote, when: "{{ with.connection != '' }}" }
   - { from: list, to: age }
+  - { from: remote, to: age }
   - { from: age, to: check }
 layout:
   start: { x: 40, y: 120 }
-  list:  { x: 280, y: 120 }
+  list:  { x: 280, y: 60 }
+  remote: { x: 280, y: 200 }
   age:   { x: 520, y: 120 }
   check: { x: 760, y: 120 }

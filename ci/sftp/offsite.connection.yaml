@@ -1,0 +1,11 @@
+# Used by ci/check-sftp.sh: the SFTP server in a container.
+kind: Connection
+apiVersion: runnel/v1
+description: SFTP server for the checks
+type: sftp
+with:
+  host: 127.0.0.1
+  port: "2222"
+  hostKey: ${env:SFTP_HOSTKEY}
+  user: ci
+  password: ${env:SFTP_PASSWORD}

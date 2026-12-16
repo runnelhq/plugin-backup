@@ -20,11 +20,12 @@ in den Issues.
 | Regeln der Aufbewahrung testen | `make test` (Node 22, `node --test`) |
 | Mit echtem Runnel prüfen | `make check RUNNEL_BIN=<pfad>/runnel` – Beispielprojekt mit Plugin anlegen, freigeben, `validate`, Workflows ausführen und Ergebnisse prüfen (`ci/check.sh`) |
 | SQL Server prüfen | `make check-sqlserver RUNNEL_BIN=<pfad>/runnel` – startet SQL Server im Container (Docker, Linux; `DOCKER="sudo docker"` bei Bedarf), sichert eine Datenbank zweimal und rotiert (`ci/check-sqlserver.sh`, Dateien in `ci/sqlserver/`) |
+| SFTP prüfen | `make check-sftp RUNNEL_BIN=<pfad>/runnel` – startet einen SFTP-Server im Container (Docker, Linux; `ssh-keygen` nötig), lädt eine Sicherung hoch, rotiert dort und prüft das Alter (`ci/check-sftp.sh`, Dateien in `ci/sftp/`) |
 | Runnel-Release laden | `ci/get-runnel.sh 1.1.0-alpha.2` → gibt den Pfad des Programms aus (unter `bin/`) |
 | Release-Archiv | `make dist` → `dist/runnel-plugin-backup_<version>.zip` und `SHA256SUMS` |
 | Release | Datum in `CHANGELOG.md` setzen und `version` in `backup/backup.plugin.yaml` prüfen, dann Tag `v<version>` pushen oder „Release“ von Hand mit der Version starten; der Workflow prüft Version und CHANGELOG (`ci/release-notes.sh`), testet mit Runnel, baut das Archiv, erzeugt den Herkunftsnachweis und veröffentlicht. Eine Version mit `-` (z. B. `0.1.0-rc.1`) wird Vorabversion |
 
-**Vor jedem Push:** `make test` und `make check` grün, bei Änderungen an `backup.sqlserver` auch `make check-sqlserver`.
+**Vor jedem Push:** `make test` und `make check` grün, bei Änderungen an `backup.sqlserver` auch `make check-sqlserver`, an `backup.offsite`, `backup.select` oder `backup.check-age` auch `make check-sftp`.
 
 ## Struktur
 
@@ -36,7 +37,7 @@ in den Issues.
 | `backup/scripts/` | JavaScript für `core.script`, als CommonJS-Modul (`module.exports`), ohne Node-APIs und ohne Uhr, damit es in Runnel und mit `node --test` gleich läuft |
 | `test/` | Tests der Skripte mit `node --test` |
 | `example/` | Beispielprojekt ohne Plugin-Ordner (`ci/check.sh` kopiert ihn hinein) |
-| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), `release-notes.sh` (Abschnitt aus `CHANGELOG.md`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
+| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `check-sqlserver.sh` und `check-sftp.sh` (gegen Server im Container, Dateien in `ci/sqlserver/` und `ci/sftp/`), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), `release-notes.sh` (Abschnitt aus `CHANGELOG.md`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
 
 ## Konventionen
 

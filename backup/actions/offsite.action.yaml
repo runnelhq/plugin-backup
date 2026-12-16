@@ -1,0 +1,157 @@
+# Copies a backup to a server (SFTP, FTPS, FTP, SharePoint or OneDrive) through a
+# connection of the caller, checks the size there and removes older backups of the same
+# prefix on the server by generations, with the rules of backup.rotate. The prefix comes
+# from the name of the backup (<prefix>-yyyyMMdd-HHmmss.<ending>); only files of that
+# pattern are removed on the server, the newest always stays.
+apiVersion: runnel/v1
+kind: Action
+label: Copy Backup to Server
+description: Uploads a backup to a server, checks its size there and keeps generations on the server
+category: network
+with:
+  path:
+    type: string
+    required: true
+    description: The backup to upload, relative to the project folder or absolute; e.g. the path output of backup.folder
+    example: D:\backup\data\data-20261216-020000.zip
+  connection:
+    type: string
+    format: connection
+    connectionTypes: [sftp, ftps, ftp, m365]
+    required: true
+    description: Connection of the server (SFTP, FTPS, FTP, SharePoint or OneDrive)
+    example: offsite-sftp
+  folder:
+    type: string
+    required: true
+    description: Folder on the server, with / as separator (relative to the folder after the sign-in); made if missing
+    example: /backup/data
+  rotate:
+    type: boolean
+    default: true
+    description: Remove older backups of the same prefix on the server and keep generations by the counts below; false only uploads
+  keepLast:
+    type: integer
+    default: 0
+    description: Keep the newest n backups on the server
+  daily:
+    type: integer
+    default: 7
+    description: Keep the newest backup of each of the last n days that have one
+  weekly:
+    type: integer
+    default: 4
+    description: Keep the newest backup of each of the last n weeks (ISO weeks, starting on Monday) that have one
+  monthly:
+    type: integer
+    default: 12
+    description: Keep the newest backup of each of the last n months that have one
+  yearly:
+    type: integer
+    default: 0
+    description: Keep the newest backup of each of the last n years that have one
+outputs:
+  path:
+    type: string
+    description: Path of the backup on the server
+    value: "{{ results.where.output.path }}"
+  size:
+    type: integer
+    description: Size of the backup in bytes, the same locally and on the server
+    value: "{{ results.local.output[0].size }}"
+  kept:
+    type: list
+    description: Names of the backups kept on the server, newest first; empty with rotate false
+    value: "{{ results.select?.output?.keep ?? [] }}"
+  removed:
+    type: list
+    description: Names of the backups and their .sha256 files removed on the server
+    value: "{{ results.select?.output?.remove ?? [] }}"
+errors: Fails when the name of the backup is not <prefix>-yyyyMMdd-HHmmss.<ending>, the connection fails, the backup exists on the server already, the size on the server differs (the message names both), or a file on the server cannot be removed.
+example: |
+  type: backup.offsite
+  with:
+    path: "{{ results.backup.output.path }}"
+    connection: offsite-sftp
+    folder: /backup/data
+actions:
+  - id: start
+    type: core.start
+  - id: where
+    type: core.script
+    with:
+      script: return require('./scripts/naming.js').offsite(params.path, params.folder);
+      params:
+        path: "{{ with.path }}"
+        folder: "{{ with.folder }}"
+  - id: local
+    type: file.list
+    with:
+      folder: "{{ results.where.output.localFolder }}"
+      pattern: "{{ results.where.output.name }}"
+  - id: present
+    type: core.check
+    with:
+      condition: "{{ len(results.local.output) == 1 }}"
+      message: "{{ with.path }} does not exist"
+  - id: mkdir
+    type: transfer.mkdir
+    with:
+      connection: "{{ with.connection }}"
+      path: "{{ results.where.output.folder }}"
+  - id: upload
+    type: transfer.upload
+    with:
+      connection: "{{ with.connection }}"
+      source: "{{ with.path }}"
+      target: "{{ results.where.output.path }}"
+  - id: uploaded
+    type: transfer.list
+    with:
+      connection: "{{ with.connection }}"
+      folder: "{{ results.where.output.folder }}"
+      pattern: "{{ results.where.output.name }}"
+  - id: size
+    type: core.check
+    with:
+      condition: "{{ len(results.uploaded.output) == 1 && results.uploaded.output[0].size == results.local.output[0].size }}"
+      message: "{{ results.where.output.path }} on the server has {{ len(results.uploaded.output) == 1 ? string(results.uploaded.output[0].size) : 'no' }} bytes, locally {{ results.local.output[0].size }}"
+  - id: select
+    type: backup.select
+    with:
+      connection: "{{ with.connection }}"
+      folder: "{{ results.where.output.folder }}"
+      prefix: "{{ results.where.output.prefix }}"
+      keepLast: "{{ with.keepLast }}"
+      daily: "{{ with.daily }}"
+      weekly: "{{ with.weekly }}"
+      monthly: "{{ with.monthly }}"
+      yearly: "{{ with.yearly }}"
+  - id: delete
+    type: transfer.delete
+    forEach: "{{ results.select.output.remove }}"
+    with:
+      connection: "{{ with.connection }}"
+      path: "{{ results.where.output.folder }}/{{ row }}"
+      ifMissing: fail
+links:
+  - { from: start, to: where }
+  - { from: where, to: local }
+  - { from: local, to: present }
+  - { from: present, to: mkdir }
+  - { from: mkdir, to: upload }
+  - { from: upload, to: uploaded }
+  - { from: uploaded, to: size }
+  - { from: size, to: select, when: "{{ result.success && with.rotate }}" }
+  - { from: select, to: delete, when: "{{ result.success && len(results.select.output.remove) > 0 }}" }
+layout:
+  start:    { x: 40, y: 120 }
+  where:    { x: 280, y: 120 }
+  local:    { x: 520, y: 120 }
+  present:  { x: 760, y: 120 }
+  mkdir:    { x: 1000, y: 120 }
+  upload:   { x: 1240, y: 120 }
+  uploaded: { x: 1480, y: 120 }
+  size:     { x: 1720, y: 120 }
+  select:   { x: 1960, y: 120 }
+  delete:   { x: 2200, y: 120 }

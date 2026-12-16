@@ -3,7 +3,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { backupName, serverPath } = require('../backup/scripts/naming.js');
+const { backupName, serverPath, verifyFolder, offsite } = require('../backup/scripts/naming.js');
 const { select } = require('../backup/scripts/select.js');
 
 test('backupName builds names that backup.rotate recognizes', () => {
@@ -34,7 +34,6 @@ test('serverPath uses the separator of the folder', () => {
 });
 
 test('verifyFolder is a subfolder named after the backup', () => {
-  const { verifyFolder } = require('../backup/scripts/naming.js');
   assert.deepEqual(verifyFolder('backups/data-20261216-020000.zip', 'work'), { name: 'data-20261216-020000.zip', folder: 'work/data-20261216-020000.zip.verify' });
   assert.equal(verifyFolder('D:\\backup\\data-20261216-020000.tar.gz', 'D:\\work\\').folder, 'D:\\work/data-20261216-020000.tar.gz.verify');
   assert.equal(verifyFolder('x.tgz', 'w').name, 'x.tgz');
@@ -42,4 +41,25 @@ test('verifyFolder is a subfolder named after the backup', () => {
     assert.throws(() => verifyFolder(bad, 'work'), /no archive/, bad);
   }
   assert.throws(() => verifyFolder('x.zip', ' '), /workFolder/);
+});
+
+test('offsite splits the backup and joins the folder on the server', () => {
+  assert.deepEqual(offsite('backups/data-20261216-020000.zip', '/backup/data/'), {
+    name: 'data-20261216-020000.zip',
+    prefix: 'data',
+    localFolder: 'backups',
+    folder: '/backup/data',
+    path: '/backup/data/data-20261216-020000.zip',
+  });
+  const w = offsite('D:\\backup\\my-db-20261216-020000.bak', 'sql');
+  assert.equal(w.prefix, 'my-db');
+  assert.equal(w.localFolder, 'D:\\backup');
+  assert.equal(w.path, 'sql/my-db-20261216-020000.bak');
+  assert.equal(offsite('D:\\x-20261216-020000.tar.gz', '/').path, '/x-20261216-020000.tar.gz');
+  assert.equal(offsite('D:\\x-20261216-020000.tar.gz', '/').localFolder, 'D:\\');
+  assert.equal(offsite('x-20261216-020000.zip', '.').localFolder, '.');
+  assert.equal(offsite('/x-20261216-020000.zip', '.').localFolder, '/');
+  assert.throws(() => offsite('backups/data.zip', '/b'), /is no backup of this plugin/);
+  assert.throws(() => offsite('backups/data-20261216-020000.zip', ' '), /folder must not be empty/);
+  assert.throws(() => offsite('backups/data-20261216-020000.zip', 'a\\b'), /must use \//);
 });

@@ -1,0 +1,52 @@
+# Used by ci/check-sftp.sh: backs up data/, copies the backup to the SFTP server, keeps
+# the newest backup of each of 2 days there and checks the age of the newest on the server.
+kind: Workflow
+apiVersion: runnel/v1
+outputs:
+  - name: NAME
+    type: string
+    value: "{{ results.backup.output.name }}"
+  - name: PATH
+    type: string
+    value: "{{ results.offsite.output.path }}"
+  - name: SIZE
+    type: int
+    value: "{{ results.offsite.output.size }}"
+  - name: KEPT
+    type: string
+    value: "{{ join(results.offsite.output.kept, ',') }}"
+  - name: REMOVED
+    type: string
+    value: "{{ join(results.offsite.output.removed, ',') }}"
+  - name: NEWEST
+    type: string
+    value: "{{ results.age.output.newest }}"
+actions:
+  - id: start
+    type: core.start
+  - id: backup
+    type: backup.folder
+    with:
+      source: data
+      target: backups
+      prefix: data
+  - id: offsite
+    type: backup.offsite
+    with:
+      path: "{{ results.backup.output.path }}"
+      connection: offsite
+      folder: /upload/backup/
+      daily: 2
+      weekly: 0
+      monthly: 0
+  - id: age
+    type: backup.check-age
+    with:
+      connection: offsite
+      folder: /upload/backup
+      prefix: data
+      maxAge: 1h
+links:
+  - { from: start, to: backup }
+  - { from: backup, to: offsite }
+  - { from: offsite, to: age }

@@ -1,0 +1,14 @@
+# Used by ci/check-sftp.sh: the newest backup "old" on the SFTP server is too old.
+kind: Workflow
+apiVersion: runnel/v1
+actions:
+  - id: start
+    type: core.start
+  - id: age
+    type: backup.check-age
+    with:
+      connection: offsite
+      folder: /upload/backup
+      prefix: old
+links:
+  - { from: start, to: age }
