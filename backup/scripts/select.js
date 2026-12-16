@@ -60,20 +60,17 @@ function count(policy, rule) {
   return value;
 }
 
-// select splits the names of a folder into backups to keep and to remove.
-// policy: prefix and the counts keepLast, daily, weekly, monthly and yearly.
-// Returns keep and remove (names, newest first; remove includes the .sha256 files of the
-// removed backups), ignored (names that are no backups of this prefix; they are never
-// removed) and reasons (per kept backup the rules that keep it).
-function select(names, policy) {
-  const prefix = String(policy.prefix || '');
+// checkPrefix throws if a prefix is not allowed.
+function checkPrefix(prefix) {
   if (!PREFIX.test(prefix)) {
     throw new Error('prefix "' + prefix + '" is not allowed: use letters, digits, _, . and -, starting with a letter or digit');
   }
-  const counts = {};
-  for (const rule of RULES) {
-    counts[rule] = count(policy, rule);
-  }
+}
+
+// parseBackups splits names into the backups of a prefix (newest first, with their time
+// stamp and its parts), their .sha256 files by backup name, and all other names.
+function parseBackups(names, prefix) {
+  checkPrefix(prefix);
   const pattern = new RegExp('^' + escapeRegExp(prefix) + '-(\\d{8}-\\d{6})\\.[A-Za-z0-9.]+$');
 
   const backups = [];
@@ -94,6 +91,30 @@ function select(names, policy) {
     backups.push({ name: text, stamp: m[1], parts });
   }
   backups.sort((a, b) => (a.stamp === b.stamp ? (a.name < b.name ? 1 : -1) : a.stamp < b.stamp ? 1 : -1));
+
+  return { backups, sidecars, ignored };
+}
+
+// newest returns the newest backup of a prefix as { name, stamp } (stamp yyyyMMdd-HHmmss,
+// local time of the run that made it), or null if there is none.
+function newest(names, prefix) {
+  const { backups } = parseBackups(names, String(prefix || ''));
+  return backups.length > 0 ? { name: backups[0].name, stamp: backups[0].stamp } : null;
+}
+
+// select splits the names of a folder into backups to keep and to remove.
+// policy: prefix and the counts keepLast, daily, weekly, monthly and yearly.
+// Returns keep and remove (names, newest first; remove includes the .sha256 files of the
+// removed backups), ignored (names that are no backups of this prefix; they are never
+// removed) and reasons (per kept backup the rules that keep it).
+function select(names, policy) {
+  const prefix = String(policy.prefix || '');
+  checkPrefix(prefix);
+  const counts = {};
+  for (const rule of RULES) {
+    counts[rule] = count(policy, rule);
+  }
+  const { backups, sidecars, ignored } = parseBackups(names, prefix);
 
   const reasons = {};
   const keepFor = (b, rule) => {
@@ -135,4 +156,4 @@ function select(names, policy) {
   return { keep, remove, ignored, reasons };
 }
 
-module.exports = { select, isoWeek };
+module.exports = { select, newest, isoWeek };

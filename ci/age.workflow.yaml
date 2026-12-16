@@ -1,0 +1,25 @@
+# Used by ci/check.sh: checks the age of the newest backup in FOLDER.
+kind: Workflow
+apiVersion: runnel/v1
+parameters:
+  - name: FOLDER
+  - name: MAX_AGE
+    default: 1h
+outputs:
+  - name: NEWEST
+    type: string
+    value: "{{ results.age.output.newest }}"
+  - name: AGE
+    type: string
+    value: "{{ results.age.output.age }}"
+actions:
+  - id: start
+    type: core.start
+  - id: age
+    type: backup.check-age
+    with:
+      folder: ${FOLDER}
+      prefix: data
+      maxAge: ${MAX_AGE}
+links:
+  - { from: start, to: age }

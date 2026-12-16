@@ -1,0 +1,78 @@
+# For monitoring: fails when the newest backup of a folder is older than maxAge, or when
+# there is none, with a message an error workflow can pass on (e.g. by mail). The time of
+# a backup comes from its name (<prefix>-yyyyMMdd-HHmmss.<ending>, local time), as in
+# backup.rotate; files of other names do not count.
+apiVersion: runnel/v1
+kind: Action
+label: Check Age of Backups
+description: Fails when the newest backup in a folder is older than a limit or missing
+category: files
+with:
+  folder:
+    type: string
+    required: true
+    description: Folder with the backups, relative to the project folder or absolute
+    example: \\nas\backup\sql
+  prefix:
+    type: string
+    default: backup
+    description: Start of the names of the backups, as in backup.folder and backup.sqlserver
+  maxAge:
+    type: string
+    default: 26h
+    description: Oldest the newest backup may be, e.g. 26h for a backup every night, 8d for one every week; units d, h, m and s
+outputs:
+  newest:
+    type: string
+    description: Name of the newest backup
+    value: "{{ results.age.output.newest }}"
+  time:
+    type: datetime
+    description: Time of the newest backup, from its name
+    value: "{{ results.age.output.time }}"
+  age:
+    type: string
+    description: Age of the newest backup, e.g. 5h12m
+    value: "{{ results.age.output.age }}"
+errors: Fails when there is no backup with this prefix in the folder, when the newest is older than maxAge (the message names it and its age), when the folder does not exist, or when prefix or maxAge are not allowed.
+example: |
+  type: backup.check-age
+  with:
+    folder: \\nas\backup\sql
+    prefix: ERP
+    maxAge: 26h
+actions:
+  - id: start
+    type: core.start
+  - id: list
+    type: file.list
+    with:
+      folder: "{{ with.folder }}"
+      pattern: "{{ with.prefix }}-*"
+  - id: age
+    type: core.script
+    with:
+      script: |
+        const newest = require('./scripts/select.js').newest(params.names, params.prefix);
+        const where = 'with prefix "' + params.prefix + '" in ' + params.folder;
+        return require('./scripts/age.js').checkAge(newest, params.now, params.maxAge, where);
+      params:
+        names: "{{ map(results.list.output, #.name) }}"
+        prefix: "{{ with.prefix }}"
+        folder: "{{ with.folder }}"
+        maxAge: "{{ with.maxAge }}"
+        now: "{{ now() }}"
+  - id: check
+    type: core.check
+    with:
+      condition: "{{ results.age.output.ok }}"
+      message: "{{ results.age.output.message }}"
+links:
+  - { from: start, to: list }
+  - { from: list, to: age }
+  - { from: age, to: check }
+layout:
+  start: { x: 40, y: 120 }
+  list:  { x: 280, y: 120 }
+  age:   { x: 520, y: 120 }
+  check: { x: 760, y: 120 }

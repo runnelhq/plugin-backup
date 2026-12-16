@@ -76,5 +76,21 @@ left=$(cd "$project/rotate-test" && ls | sort | tr '\n' ' ')
 want="data-20250101-020000.zip.sha256 data-20261031-020000.zip data-20261128-020000.zip data-20261129-020000.zip data-20261130-020000.zip data-20261130-020000.zip.sha256 readme.txt "
 [[ $left == "$want" ]] || fail "files left: $left"
 
+step "Check the age of the newest backup (age.workflow.yaml)"
+result=$(run "$project/workflows/age.workflow.yaml" --param FOLDER=backups)
+[[ $(value outputs.NEWEST <<<"$result") == "$archive" ]] || fail "check-age: newest is $(value outputs.NEWEST <<<"$result"), expected $archive"
+[[ $(value outputs.AGE <<<"$result") =~ ^[0-9]+s$ ]] || fail "check-age: unexpected age $(value outputs.AGE <<<"$result")"
+# The made-up backups of rotate-test are from 30.11.2026 and older.
+if "$runnel" run --history none "$project/workflows/age.workflow.yaml" --param FOLDER=rotate-test --param MAX_AGE=26h >"$work/log.txt" 2>&1; then
+  fail "check-age accepted a backup from 30.11.2026 with maxAge 26h"
+fi
+grep -q 'the newest backup with prefix "data" in rotate-test, data-20261130-020000.zip, is .* old; at most 1d2h is allowed' "$work/log.txt" \
+  || { cat "$work/log.txt"; fail "check-age: no message about the old backup"; }
+mkdir "$project/empty"
+if "$runnel" run --history none "$project/workflows/age.workflow.yaml" --param FOLDER=empty >"$work/log.txt" 2>&1; then
+  fail "check-age accepted an empty folder"
+fi
+grep -q 'no backup with prefix "data" in empty' "$work/log.txt" || { cat "$work/log.txt"; fail "check-age: no message about the empty folder"; }
+
 echo
 echo "All checks passed."

@@ -9,12 +9,11 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | | |
 |---|---|
 | Namensraum | `backup` |
-| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate` |
+| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age` |
 | Runnel | ab 1.1 (`requires: ">=1.1"`; Plugins ohne Programm) |
 | Lizenz | MIT |
 
-**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen und Probe-Entpacken, auf einen Server auslagern, Alter der neuesten
-Sicherung überwachen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
+**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen und Probe-Entpacken, auf einen Server auslagern ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
 
 ## Installieren
 
@@ -35,7 +34,7 @@ Vor der Freigabe zeigt Runnel, was die Bausteine nutzen:
 
 ```text
 Composite actions of backup (read from their files):
-  uses:    archive.create (!), backup.select, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!)
+  uses:    archive.create (!), backup.select, core.check, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!)
   hosts:   none
   (!) runs programs or code or works with files
 ```
@@ -124,6 +123,22 @@ Dazu `folder` (Pflicht) und `prefix` (Standard `backup`, wie bei `backup.folder`
 sieben Tage, dazu der letzte Tag der zwei bis drei Wochen davor, die die Tage noch nicht abdecken, und der letzte Tag
 der elf Monate davor.
 
+### `backup.check-age` – fehlende Sicherungen bemerken
+
+Schlägt fehl, wenn die neueste Sicherung in einem Ordner älter ist als `maxAge` oder es keine gibt. Gedacht für einen
+Workflow am Morgen, dessen Fehler-Workflow (`settings.onError`) eine Mail schickt – so fällt eine ausgefallene
+Sicherung auf, bevor man sie braucht.
+
+| Feld | | |
+|---|---|---|
+| `folder` | Pflicht | Ordner mit den Sicherungen |
+| `prefix` | `backup` | wie bei `backup.folder` bzw. `backup.sqlserver` |
+| `maxAge` | `26h` | höchstes Alter der neuesten Sicherung, z. B. `26h` bei einer Sicherung jede Nacht, `8d` bei einer je Woche; Einheiten `d`, `h`, `m`, `s` |
+
+Output: `newest`, `time`, `age` (z. B. `5h12m`). Die Meldung nennt die Sicherung und ihr Alter:
+`the newest backup with prefix "data" in backups, data-20261214-020000.zip, is 2d5h old; at most 1d2h is allowed`.
+Die Zeit kommt aus dem Namen; ein Wechsel zwischen Sommer- und Winterzeit zählt in echten Stunden.
+
 ## Beispiel
 
 [`example/workflows/nightly.workflow.yaml`](example/workflows/nightly.workflow.yaml) sichert `data/` nach `backups/` und
@@ -145,6 +160,9 @@ actions:
       folder: backups
       prefix: data
 ```
+
+[`example/workflows/morning.workflow.yaml`](example/workflows/morning.workflow.yaml) prüft am Morgen mit
+`backup.check-age`, ob die Sicherung der Nacht da ist.
 
 Mit einem Trigger vom Typ `cron` (`schedule: "0 2 * * *"`) läuft das unter `runnel serve` jede Nacht, im Windows-Dienst auch ohne angemeldeten
 Benutzer.
