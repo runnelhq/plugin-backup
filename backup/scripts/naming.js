@@ -62,4 +62,36 @@ function verifyFolder(path, workFolder) {
   return { name, folder: w.replace(/[\\/]+$/, '') + '/' + name + '.verify' };
 }
 
-module.exports = { backupName, serverPath, verifyFolder };
+// BACKUP is the name of a backup of this plugin; the first group is its prefix.
+const BACKUP = /^([A-Za-z0-9][A-Za-z0-9_.-]*)-\d{8}-\d{6}\.[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/;
+
+// offsite returns the names and folders backup.offsite works with: the name and prefix
+// of the backup at path, the local folder it is in, the folder on the server without a
+// trailing / and the path of the backup there.
+function offsite(path, folder) {
+  const p = String(path === undefined || path === null ? '' : path).trim();
+  const parts = p.split(/[\\/]/);
+  const name = parts.pop();
+  const m = BACKUP.exec(name);
+  if (!m) {
+    throw new Error('"' + name + '" is no backup of this plugin: names like <prefix>-yyyyMMdd-HHmmss.<ending>, as backup.folder and backup.sqlserver make them');
+  }
+  let local = p.slice(0, p.length - name.length);
+  if (local === '') {
+    local = '.';
+  } else if (local.length > 1 && !/^[A-Za-z]:[\\/]$/.test(local) && !/^[\\/]+$/.test(local)) {
+    local = local.slice(0, -1);
+  }
+  let f = String(folder === undefined || folder === null ? '' : folder).trim();
+  if (f === '') {
+    throw new Error('folder must not be empty');
+  }
+  if (f.includes('\\')) {
+    throw new Error('folder "' + f + '" on the server must use / as separator');
+  }
+  f = f.replace(/\/+$/, '');
+  const remote = (f === '' ? '' : f) + '/' + name;
+  return { name, prefix: m[1], localFolder: local, folder: f === '' ? '/' : f, path: remote };
+}
+
+module.exports = { backupName, serverPath, verifyFolder, offsite };

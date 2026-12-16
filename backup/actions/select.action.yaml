@@ -1,17 +1,24 @@
-# Internal helper (internal: true): lists the backups of a folder and chooses which to
-# keep, by generations. Used by backup.rotate; workflows cannot use it directly.
+# Internal helper (internal: true): lists the backups of a folder, local or with a
+# connection on a server, and chooses which to keep, by generations. Used by backup.rotate
+# and backup.offsite; workflows cannot use it directly.
 # The rules are in scripts/select.js (tests: test/select.test.js in the repository).
 apiVersion: runnel/v1
 kind: Action
 label: Select Backups to Keep
-description: Lists the backups of a folder and chooses which to keep and which to remove, by generations
+description: Lists the backups of a folder, local or on a server, and chooses which to keep and which to remove, by generations
 category: files
 internal: true
 with:
   folder:
     type: string
     required: true
-    description: Folder with the backups, relative to the project folder or absolute
+    description: Folder with the backups, relative to the project folder or absolute; with connection the folder on the server
+  connection:
+    type: string
+    format: connection
+    connectionTypes: [sftp, ftps, ftp, m365]
+    default: ""
+    description: Connection of a server (SFTP, FTPS, FTP, SharePoint or OneDrive) with the folder; empty for a local folder
   prefix:
     type: string
     required: true
@@ -53,7 +60,7 @@ outputs:
     type: object
     description: Per kept backup the rules that keep it (newest, keepLast, daily, weekly, monthly, yearly)
     value: "{{ results.choose.output.reasons }}"
-errors: Fails when the folder does not exist, the prefix has other characters than letters, digits, _, . and -, or a count is negative.
+errors: Fails when the folder does not exist, the connection fails, the prefix has other characters than letters, digits, _, . and -, or a count is negative.
 example: |
   type: backup.select
   with:
@@ -67,12 +74,18 @@ actions:
     with:
       folder: "{{ with.folder }}"
       pattern: "{{ with.prefix }}-*"
+  - id: remote
+    type: transfer.list
+    with:
+      connection: "{{ with.connection }}"
+      folder: "{{ with.folder }}"
+      pattern: "{{ with.prefix }}-*"
   - id: choose
     type: core.script
     with:
       script: return require('./scripts/select.js').select(params.names, params);
       params:
-        names: "{{ map(results.list.output, #.name) }}"
+        names: "{{ map(with.connection == '' ? results.list.output : results.remote.output, #.name) }}"
         prefix: "{{ with.prefix }}"
         keepLast: "{{ with.keepLast }}"
         daily: "{{ with.daily }}"
@@ -80,9 +93,12 @@ actions:
         monthly: "{{ with.monthly }}"
         yearly: "{{ with.yearly }}"
 links:
-  - { from: start, to: list }
+  - { from: start, to: list, when: "{{ with.connection == '' }}" }
+  - { from: start, to: remote, when: "{{ with.connection != '' }}" }
   - { from: list, to: choose }
+  - { from: remote, to: choose }
 layout:
   start:  { x: 40, y: 120 }
-  list:   { x: 280, y: 120 }
+  list:   { x: 280, y: 60 }
+  remote: { x: 280, y: 200 }
   choose: { x: 520, y: 120 }
