@@ -21,6 +21,7 @@ in den Issues.
 | Mit echtem Runnel prüfen | `make check RUNNEL_BIN=<pfad>/runnel` – Beispielprojekt mit Plugin anlegen, freigeben, `validate`, Workflows ausführen und Ergebnisse prüfen (`ci/check.sh`) |
 | Runnel-Release laden | `ci/get-runnel.sh 1.1.0-alpha.2` → gibt den Pfad des Programms aus (unter `bin/`) |
 | Release-Archiv | `make dist` → `dist/runnel-plugin-backup_<version>.zip` und `SHA256SUMS` |
+| Release | Datum in `CHANGELOG.md` setzen und `version` in `backup/backup.plugin.yaml` prüfen, dann Tag `v<version>` pushen oder „Release“ von Hand mit der Version starten; der Workflow prüft Version und CHANGELOG (`ci/release-notes.sh`), testet mit Runnel, baut das Archiv, erzeugt den Herkunftsnachweis und veröffentlicht. Eine Version mit `-` (z. B. `0.1.0-rc.1`) wird Vorabversion |
 
 **Vor jedem Push:** `make test` und `make check` grün.
 
@@ -34,7 +35,7 @@ in den Issues.
 | `backup/scripts/` | JavaScript für `core.script`, als CommonJS-Modul (`module.exports`), ohne Node-APIs und ohne Uhr, damit es in Runnel und mit `node --test` gleich läuft |
 | `test/` | Tests der Skripte mit `node --test` |
 | `example/` | Beispielprojekt ohne Plugin-Ordner (`ci/check.sh` kopiert ihn hinein) |
-| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
+| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), `release-notes.sh` (Abschnitt aus `CHANGELOG.md`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
 
 ## Konventionen
 
