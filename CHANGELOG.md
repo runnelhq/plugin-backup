@@ -13,4 +13,6 @@
   Runnel den Ordner erreicht.
 - `backup.check-age`: schlägt fehl, wenn die neueste Sicherung eines Ordners älter ist als `maxAge` (z. B. `26h`) oder
   fehlt, mit einer Meldung für einen Fehler-Workflow.
+- `backup.verify`: Sicherung probeweise in einen Arbeitsordner entpacken und wieder löschen; schlägt fehl, wenn sie
+  beschädigt ist.
 - Braucht Runnel 1.1 oder neuer (Plugins ohne Programm).

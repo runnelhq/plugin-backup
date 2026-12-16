@@ -1,0 +1,90 @@
+# Checks that a backup archive (from backup.folder) can be unpacked: unpacks it into a
+# subfolder of workFolder named after the backup (<name>.verify), counts the files and
+# removes the subfolder again, also when unpacking fails. Nothing else in workFolder is
+# touched. For .bak files of SQL Server, backup.sqlserver checks with RESTORE VERIFYONLY.
+apiVersion: runnel/v1
+kind: Action
+label: Verify Backup
+description: Unpacks a backup archive for a test into a work folder and removes it again
+category: files
+with:
+  path:
+    type: string
+    required: true
+    description: The backup to check, a .zip, .tar.gz, .tgz or .tar, relative to the project folder or absolute; e.g. the path output of backup.folder
+    example: D:\backup\data\data-20261216-020000.zip
+  workFolder:
+    type: string
+    required: true
+    description: Folder with room for the unpacked backup, relative to the project folder or absolute; a subfolder <name>.verify is made in it and removed afterwards
+    example: D:\temp
+outputs:
+  name:
+    type: string
+    description: Name of the checked backup
+    value: "{{ results.where.output.name }}"
+  files:
+    type: integer
+    description: Number of files in the backup
+    value: "{{ len(results.extract.output) }}"
+limits:
+  - The backup may unpack to at most 100GB and hold at most 1,000,000 entries; workFolder needs that much room
+errors: Fails when the backup cannot be read or is damaged, when it would unpack outside its folder, when it exceeds the limits, or when the name is no .zip, .tar.gz, .tgz or .tar; the unpacked files are removed in each case.
+example: |
+  type: backup.verify
+  with:
+    path: "{{ results.backup.output.path }}"
+    workFolder: D:\temp
+actions:
+  - id: start
+    type: core.start
+  - id: where
+    type: core.script
+    with:
+      script: return require('./scripts/naming.js').verifyFolder(params.path, params.workFolder);
+      params:
+        path: "{{ with.path }}"
+        workFolder: "{{ with.workFolder }}"
+  # Left over from a run that was stopped, e.g. by a timeout.
+  - id: clear
+    type: file.delete
+    with:
+      path: "{{ results.where.output.folder }}"
+      recursive: true
+  - id: extract
+    type: archive.extract
+    with:
+      source: "{{ with.path }}"
+      target: "{{ results.where.output.folder }}"
+      maxSize: 100GB
+      maxFiles: 1000000
+  - id: remove
+    type: file.delete
+    with:
+      path: "{{ results.where.output.folder }}"
+      recursive: true
+  - id: remove-after-error
+    type: file.delete
+    with:
+      path: "{{ results.where.output.folder }}"
+      recursive: true
+  - id: failed
+    type: core.check
+    with:
+      condition: "{{ false }}"
+      message: "{{ results.where.output.name }} cannot be unpacked: {{ results.extract.error }}"
+links:
+  - { from: start, to: where }
+  - { from: where, to: clear }
+  - { from: clear, to: extract }
+  - { from: extract, to: remove }
+  - { from: extract, to: remove-after-error, when: failure }
+  - { from: remove-after-error, to: failed }
+layout:
+  start:              { x: 40, y: 120 }
+  where:              { x: 280, y: 120 }
+  clear:              { x: 520, y: 120 }
+  extract:            { x: 760, y: 120 }
+  remove:             { x: 1000, y: 60 }
+  remove-after-error: { x: 1000, y: 200 }
+  failed:             { x: 1240, y: 200 }

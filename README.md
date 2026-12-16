@@ -9,11 +9,11 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | | |
 |---|---|
 | Namensraum | `backup` |
-| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age` |
+| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify` |
 | Runnel | ab 1.1 (`requires: ">=1.1"`; Plugins ohne Programm) |
 | Lizenz | MIT |
 
-**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen und Probe-Entpacken, auf einen Server auslagern ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
+**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen, auf einen Server auslagern ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
 
 ## Installieren
 
@@ -139,10 +139,24 @@ Output: `newest`, `time`, `age` (z. B. `5h12m`). Die Meldung nennt die Sicherung
 `the newest backup with prefix "data" in backups, data-20261214-020000.zip, is 2d5h old; at most 1d2h is allowed`.
 Die Zeit kommt aus dem Namen; ein Wechsel zwischen Sommer- und Winterzeit zählt in echten Stunden.
 
+### `backup.verify` – Sicherung probeweise entpacken
+
+Entpackt eine Sicherung von `backup.folder` (`.zip`, `.tar.gz`, `.tgz`, `.tar`) in einen Unterordner
+`<name>.verify` von `workFolder`, zählt die Dateien und löscht den Unterordner wieder – auch, wenn das Entpacken
+scheitert. Andere Dateien in `workFolder` bleiben unberührt. Schlägt fehl, wenn die Sicherung beschädigt ist.
+Für `.bak` von SQL Server prüft `backup.sqlserver` selbst (`verify`, `RESTORE VERIFYONLY`).
+
+| Feld | | |
+|---|---|---|
+| `path` | Pflicht | die Sicherung, z. B. `{{ results.backup.output.path }}` |
+| `workFolder` | Pflicht | Ordner mit Platz für die entpackte Sicherung |
+
+Output: `name`, `files` (Anzahl der Dateien). Grenzen: höchstens 100 GB entpackt und 1.000.000 Einträge.
+
 ## Beispiel
 
 [`example/workflows/nightly.workflow.yaml`](example/workflows/nightly.workflow.yaml) sichert `data/` nach `backups/` und
-räumt danach auf:
+räumt danach auf, aber nur, wenn sich die neue Sicherung entpacken lässt:
 
 ```yaml
 actions:
@@ -154,6 +168,11 @@ actions:
       source: data
       target: backups
       prefix: data
+  - id: verify
+    type: backup.verify
+    with:
+      path: "{{ results.backup.output.path }}"
+      workFolder: temp
   - id: rotate
     type: backup.rotate
     with:

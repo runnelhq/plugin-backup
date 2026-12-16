@@ -32,3 +32,14 @@ test('serverPath uses the separator of the folder', () => {
   assert.equal(serverPath('Backup', 'x.bak'), 'Backup\\x.bak');
   assert.throws(() => serverPath('  ', 'x.bak'), /folder/);
 });
+
+test('verifyFolder is a subfolder named after the backup', () => {
+  const { verifyFolder } = require('../backup/scripts/naming.js');
+  assert.deepEqual(verifyFolder('backups/data-20261216-020000.zip', 'work'), { name: 'data-20261216-020000.zip', folder: 'work/data-20261216-020000.zip.verify' });
+  assert.equal(verifyFolder('D:\\backup\\data-20261216-020000.tar.gz', 'D:\\work\\').folder, 'D:\\work/data-20261216-020000.tar.gz.verify');
+  assert.equal(verifyFolder('x.tgz', 'w').name, 'x.tgz');
+  for (const bad of ['erp-20261216-020000.bak', 'a b.zip', 'x*.zip', '.zip', 'backups/', '']) {
+    assert.throws(() => verifyFolder(bad, 'work'), /no archive/, bad);
+  }
+  assert.throws(() => verifyFolder('x.zip', ' '), /workFolder/);
+});

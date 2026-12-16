@@ -42,4 +42,24 @@ function serverPath(folder, name) {
   return f + sep + name;
 }
 
-module.exports = { backupName, serverPath };
+// ARCHIVE is a backup archive that backup.verify can unpack, with a name that is safe as
+// the name of a folder (no wildcards, no separators).
+const ARCHIVE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.(zip|tar\.gz|tgz|tar)$/;
+
+// verifyFolder returns the folder backup.verify unpacks a backup into: a subfolder of
+// workFolder named after the backup, so that removing it afterwards cannot touch
+// anything else in workFolder.
+function verifyFolder(path, workFolder) {
+  const p = String(path === undefined || path === null ? '' : path);
+  const name = p.split(/[\\/]/).pop();
+  if (!ARCHIVE.test(name)) {
+    throw new Error('"' + name + '" is no archive backup.verify can check: a .zip, .tar.gz, .tgz or .tar with letters, digits, _, . and - in its name (for .bak files of SQL Server, use verify of backup.sqlserver)');
+  }
+  const w = String(workFolder === undefined || workFolder === null ? '' : workFolder).trim();
+  if (w === '') {
+    throw new Error('workFolder must not be empty');
+  }
+  return { name, folder: w.replace(/[\\/]+$/, '') + '/' + name + '.verify' };
+}
+
+module.exports = { backupName, serverPath, verifyFolder };

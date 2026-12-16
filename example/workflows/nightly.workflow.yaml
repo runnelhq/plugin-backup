@@ -1,5 +1,5 @@
-# Backs up the folder data/ into backups/ and keeps 7 daily, 4 weekly and 12 monthly
-# backups (the defaults of backup.rotate). With a trigger at night, e.g.
+# Backs up the folder data/ into backups/, unpacks the backup for a test in temp/ and
+# keeps 7 daily, 4 weekly and 12 monthly backups (the defaults of backup.rotate). With a trigger at night, e.g.
 # triggers/nightly.trigger.yaml with schedule "0 2 * * *", it replaces a scheduled task
 # with robocopy and forfiles.
 kind: Workflow
@@ -20,6 +20,12 @@ actions:
       source: data
       target: backups
       prefix: data
+  # Only a backup that can be unpacked lets rotate delete older ones.
+  - id: verify
+    type: backup.verify
+    with:
+      path: "{{ results.backup.output.path }}"
+      workFolder: temp
   - id: rotate
     type: backup.rotate
     with:
@@ -27,8 +33,10 @@ actions:
       prefix: data
 links:
   - { from: start, to: backup }
-  - { from: backup, to: rotate }
+  - { from: backup, to: verify }
+  - { from: verify, to: rotate }
 layout:
   start:  { x: 40, y: 120 }
   backup: { x: 280, y: 120 }
-  rotate: { x: 520, y: 120 }
+  verify: { x: 520, y: 120 }
+  rotate: { x: 760, y: 120 }
