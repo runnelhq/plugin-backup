@@ -24,6 +24,9 @@ Das Plugin ist der Ordner `backup/` mit der Datei `backup.plugin.yaml`. Er gehö
 1. Von den [Releases](https://github.com/runnelhq/plugin-backup/releases) `runnel-plugin-backup_<version>.zip` und
    `SHA256SUMS` laden und vergleichen: `Get-FileHash .\runnel-plugin-backup_0.1.0.zip -Algorithm SHA256`. Es gibt nur
    ein Archiv für alle Systeme, weil kein Programm darin ist.
+   Wer mehr Sicherheit will, prüft zusätzlich die Herkunft mit der GitHub-CLI:
+   `gh attestation verify runnel-plugin-backup_0.1.0.zip --repo runnelhq/plugin-backup`. Eine SBOM gibt es nicht: Das
+   Plugin hat keine Abhängigkeiten, nur eigene YAML-Dateien und ein Skript.
 2. Nach `D:\flows\plugins\` entpacken, sodass `D:\flows\plugins\backup\backup.plugin.yaml` entsteht.
 3. Freigeben: `runnel plugins trust D:\flows` (für den Windows-Dienst zusätzlich `--service` in einer Konsole „als
    Administrator“).
