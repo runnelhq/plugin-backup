@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Checks the plugin with a real Runnel: copies example/ and the plugin folder into a
 # temporary project, trusts the plugin, validates the project and runs the workflows.
+# The first part works for any plugin of this layout; the checks after "Checks of the
+# plugin" are its own.
 # Usage: RUNNEL=/path/to/runnel ci/check.sh   (default: runnel from PATH)
 # Needs bash and node (Linux, macOS, Git Bash on Windows).
 set -euo pipefail
@@ -20,21 +22,24 @@ step() { echo; echo "== $*"; }
 value() { node -e 'let v=JSON.parse(require("fs").readFileSync(0,"utf8"));for(const k of process.argv[1].split("."))v=v?.[k];console.log(typeof v==="object"?JSON.stringify(v):v)' "$1"; }
 run() { "$runnel" run --history none --json "$@" 2>"$work/log.txt" || { cat "$work/log.txt" >&2; fail "runnel run $*"; }; }
 
+name=$(bash "$repo/ci/plugin-name.sh")
 "$runnel" version
 cp -R "$repo/example" "$project"
 mkdir -p "$project/plugins"
-cp -R "$repo/backup" "$project/plugins/backup"
-cp "$repo/ci/rotate.workflow.yaml" "$project/workflows/"
+cp -R "$repo/$name" "$project/plugins/$name"
+cp "$repo"/ci/*.workflow.yaml "$project/workflows/"
 
-step "Trust the plugin and show what it uses"
+step "Trust the plugin $name and show what it uses"
 "$runnel" plugins trust --yes "$project"
 "$runnel" plugins "$project" | tee "$work/plugins.txt"
-for used in 'core.script (!)' 'file.delete (!)' 'archive.create (!)'; do
-  grep -qF "$used" "$work/plugins.txt" || fail "runnel plugins does not show $used"
-done
 
 step "Validate the project"
 "$runnel" validate "$project"
+
+# Checks of the plugin.
+for used in 'core.script (!)' 'file.delete (!)' 'archive.create (!)'; do
+  grep -qF "$used" "$work/plugins.txt" || fail "runnel plugins does not show $used"
+done
 
 step "Back up data/ and rotate (nightly.workflow.yaml)"
 result=$(run "$project/workflows/nightly.workflow.yaml")

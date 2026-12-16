@@ -1,12 +1,15 @@
-# Runnel-Plugin "backup" (nur zusammengesetzte Actions, ohne Programm).
+# Runnel-Plugin ohne Programm (nur zusammengesetzte Actions). Name und Version kommen aus
+# der einzigen Datei <name>/<name>.plugin.yaml (ci/plugin-name.sh).
 # Ziele: make test | check | dist
-VERSION    := $(shell sed -n 's/^version: *\([^ #]*\).*/\1/p' backup/backup.plugin.yaml)
+NAME       := $(shell bash ci/plugin-name.sh)
+VERSION    := $(shell sed -n 's/^version: *\([^ #]*\).*/\1/p' $(NAME)/$(NAME).plugin.yaml)
+ARCHIVE    := runnel-plugin-$(NAME)_$(VERSION).zip
 # Runnel für die Prüfung mit echtem Runnel, z. B. RUNNEL_BIN=../runnel/bin/runnel
 RUNNEL_BIN ?= runnel
 
 .PHONY: test check dist clean
 
-## test: Regeln der Aufbewahrung (backup/scripts/select.js) mit Node testen
+## test: Skripte des Plugins mit Node testen
 test:
 	node --test test/*.test.js
 
@@ -14,14 +17,20 @@ test:
 check:
 	RUNNEL=$(RUNNEL_BIN) bash ci/check.sh
 
-## dist: Archiv runnel-plugin-backup_<version>.zip mit dem Ordner backup/ und SHA256SUMS
+## dist: Archiv runnel-plugin-<name>_<version>.zip mit dem Ordner <name>/ und SHA256SUMS;
+## prüft, dass nur der Plugin-Ordner mit Plugin-Datei und LICENSE darin ist
 dist:
+	@test -n "$(NAME)" -a -n "$(VERSION)" || (echo "no plugin name or version" && exit 1)
 	rm -rf dist && mkdir -p dist/stage
-	cp -R backup dist/stage/backup
-	cp LICENSE dist/stage/backup/
-	cd dist/stage && zip -qrX ../runnel-plugin-backup_$(VERSION).zip backup
+	cp -R $(NAME) dist/stage/$(NAME)
+	cp LICENSE dist/stage/$(NAME)/
+	cd dist/stage && zip -qrX ../$(ARCHIVE) $(NAME)
 	rm -rf dist/stage
-	cd dist && sha256sum runnel-plugin-backup_$(VERSION).zip > SHA256SUMS
+	unzip -Z1 dist/$(ARCHIVE) > dist/files.txt
+	@! grep -v '^$(NAME)/' dist/files.txt || (echo "files outside $(NAME)/ in the archive" && exit 1)
+	@grep -qx '$(NAME)/$(NAME).plugin.yaml' dist/files.txt && grep -qx '$(NAME)/LICENSE' dist/files.txt
+	rm dist/files.txt
+	cd dist && sha256sum $(ARCHIVE) > SHA256SUMS
 	@cat dist/SHA256SUMS
 
 clean:

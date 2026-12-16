@@ -76,10 +76,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: make dist
-      - name: Archive holds only the plugin folder
-        run: |
-          unzip -Z1 dist/runnel-plugin-backup_*.zip | tee files.txt
-          if grep -v '^backup/' files.txt; then echo "::error::files outside backup/"; exit 1; fi
-          grep -qx 'backup/backup.plugin.yaml' files.txt
-          grep -qx 'backup/LICENSE' files.txt
+      - name: Archive with only the plugin folder (checked by make dist)
+        run: make dist

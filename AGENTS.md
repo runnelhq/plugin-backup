@@ -34,7 +34,7 @@ in den Issues.
 | `backup/scripts/` | JavaScript für `core.script`, als CommonJS-Modul (`module.exports`), ohne Node-APIs und ohne Uhr, damit es in Runnel und mit `node --test` gleich läuft |
 | `test/` | Tests der Skripte mit `node --test` |
 | `example/` | Beispielprojekt ohne Plugin-Ordner (`ci/check.sh` kopiert ihn hinein) |
-| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, Workflows nur für die Prüfung |
+| `ci/` | `check.sh` (Prüfung mit echtem Runnel), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
 
 ## Konventionen
 
@@ -50,6 +50,9 @@ in den Issues.
 - **Version** in `backup/backup.plugin.yaml` (SemVer, passt zum Tag); `requires` und `RUNNEL_VERSION` in
   `.github/workflows/ci.yml` gemeinsam anheben. Für Anwender sichtbare Änderungen in `CHANGELOG.md` unter
   „unveröffentlicht“.
+- **Name des Plugins** steht nur im Plugin-Ordner (`backup/`, wie das Plugin; Runnel verlangt das). Makefile und
+  `ci/check.sh` lesen ihn über `ci/plugin-name.sh`; dort keinen Namen fest eintragen. Für ein neues Plugin ohne
+  Programm genügt es, den Ordner und seinen Inhalt zu ersetzen.
 - **Zeilenenden** LF (`.gitattributes`), damit der Hash der Freigabe auf jedem System gleich ist.
 
 ## Arbeitsweise

@@ -116,4 +116,5 @@ make dist                                # Release-Archiv
 ```
 
 Regeln für Beiträge: [AGENTS.md](AGENTS.md). Der Ordner `backup/` ist das Plugin selbst; alles andere im Repository
-(Tests, Beispiel, CI) gehört nicht ins Archiv und nicht in den Hash der Freigabe.
+(Tests, Beispiel, CI) gehört nicht ins Archiv und nicht in den Hash der Freigabe. Makefile und Skripte lesen den Namen
+aus `backup/backup.plugin.yaml`; das Repository taugt so als Vorbild für weitere Plugins ohne Programm.
