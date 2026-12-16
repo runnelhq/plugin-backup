@@ -20,7 +20,12 @@ mkdir -p "$dir"
   curl -sSfL -o "$name.$ext" "$url/$name.$ext"
   curl -sSfL -o SHA256SUMS "$url/SHA256SUMS"
   grep " $name.$ext\$" SHA256SUMS | sha256sum -c - >&2
-  if [[ $ext == zip ]]; then unzip -qo "$name.zip"; else tar xzf "$name.tar.gz"; fi
+  if [[ $ext == zip ]]; then
+    # Git Bash on Windows has no unzip; PowerShell has Expand-Archive.
+    powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -Force -Path '$name.zip' -DestinationPath '.'"
+  else
+    tar xzf "$name.tar.gz"
+  fi
 )
 program=$(find "$dir" -name "$exe" -type f | head -1)
 [[ -n $program ]] || { echo "no $exe in $name.$ext" >&2; exit 1; }

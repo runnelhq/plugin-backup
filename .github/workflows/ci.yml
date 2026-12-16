@@ -46,7 +46,10 @@ jobs:
         with:
           node-version: 22
       - name: Download Runnel ${{ env.RUNNEL_VERSION }}
-        run: echo "RUNNEL=$(ci/get-runnel.sh "$RUNNEL_VERSION")" >> "$GITHUB_ENV"
+        run: |
+          # In two steps: inside echo "$(…)" a failed download would not stop the job.
+          program=$(ci/get-runnel.sh "$RUNNEL_VERSION")
+          echo "RUNNEL=$PWD/$program" >> "$GITHUB_ENV"
       - name: Trust, validate and run the plugin
         run: bash ci/check.sh
 

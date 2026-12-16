@@ -8,6 +8,7 @@
 set -euo pipefail
 
 runnel=${RUNNEL:-runnel}
+command -v "$runnel" >/dev/null || { echo "check failed: Runnel not found: $runnel (set RUNNEL)" >&2; exit 1; }
 repo=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
