@@ -1,0 +1,12 @@
+# Used by ci/check-sqlserver.sh: the SQL Server in a container (ci/check-sqlserver.sh).
+kind: Connection
+apiVersion: runnel/v1
+description: SQL Server for the checks
+type: sqlserver
+with:
+  host: ${env:SQL_HOST}
+  port: "1433"
+  database: master
+  user: sa
+  password: ${env:SQL_PASSWORD}
+  trustServerCertificate: true

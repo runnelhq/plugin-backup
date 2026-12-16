@@ -1,7 +1,7 @@
 # plugin-backup – Sicherung und Aufbewahrung für Runnel
 
 Offizielles [Runnel](https://github.com/runnelhq/runnel)-Plugin: sichert Ordner mit Datum und Uhrzeit im Namen und
-räumt alte Sicherungen nach Generationen auf – für die Aufgaben, die sonst Skripte mit `robocopy` und
+sichert SQL-Server-Datenbanken und räumt alte Sicherungen nach Generationen auf – für die Aufgaben, die sonst Skripte mit `robocopy` und
 `forfiles … del` in der Aufgabenplanung erledigen. Das Plugin hat **kein Programm**: Es besteht nur aus
 [zusammengesetzten Actions](https://github.com/runnelhq/runnel/blob/main/docs/dev/PLUGINS.md#zusammengesetzte-actions)
 in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
@@ -9,12 +9,12 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | | |
 |---|---|
 | Namensraum | `backup` |
-| Actions | `backup.folder`, `backup.rotate` |
+| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate` |
 | Runnel | ab 1.1 (`requires: ">=1.1"`; Plugins ohne Programm) |
 | Lizenz | MIT |
 
-**Stand:** v0.1.0 in Arbeit (lokale Ordner). Geplant: SQL Server sichern, Prüfsummen und Probe-Entpacken, auf einen
-Server auslagern, Alter der neuesten Sicherung überwachen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
+**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen und Probe-Entpacken, auf einen Server auslagern, Alter der neuesten
+Sicherung überwachen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
 
 ## Installieren
 
@@ -35,12 +35,13 @@ Vor der Freigabe zeigt Runnel, was die Bausteine nutzen:
 
 ```text
 Composite actions of backup (read from their files):
-  uses:    archive.create (!), backup.select, core.log, core.script (!), core.start, file.delete (!), file.list (!), file.mkdir (!)
+  uses:    archive.create (!), backup.select, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!)
   hosts:   none
   (!) runs programs or code or works with files
 ```
 
-Das Plugin arbeitet mit Dateien und löscht Sicherungen; es spricht mit keinem Server. Jede Änderung im Ordner hebt die
+Das Plugin arbeitet mit Dateien und löscht Sicherungen. Mit einem Server spricht es nur über eine Connection, die der
+Workflow übergibt (`backup.sqlserver`); feste Adressen hat es nicht. Jede Änderung im Ordner hebt die
 Freigabe auf.
 
 ## Bausteine
@@ -58,6 +59,44 @@ ist die lokale Zeit des Laufs.
 | `format` | `zip` | `zip` oder `tar.gz` |
 
 Output: `path`, `name`, `size`, `count`.
+
+### `backup.sqlserver` – SQL-Server-Datenbank sichern
+
+Sichert eine Datenbank mit `BACKUP DATABASE … WITH CHECKSUM` in `<prefix>-yyyyMMdd-HHmmss.bak` und prüft die Datei
+danach mit `RESTORE VERIFYONLY`. Das ersetzt die Wartungspläne, die SQL Server Express mangels SQL Server Agent nicht hat.
+
+| Feld | | |
+|---|---|---|
+| `connection` | Pflicht | Connection vom Typ `sqlserver`; der Login braucht das Recht zu sichern (`db_backupoperator` oder `sysadmin`) |
+| `database` | Pflicht | Name der Datenbank |
+| `folder` | Pflicht | Ordner **auf dem Rechner des SQL Servers**, beschreibbar für dessen Dienstkonto, z. B. `D:\Backup\SQL` oder `\\nas\backup\sql` |
+| `prefix` | Name der Datenbank | Anfang des Dateinamens: Buchstaben, Ziffern, `_`, `.` und `-` |
+| `copyOnly` | `false` | Sicherung „nur kopieren“, lässt die Kette der differenziellen und Protokollsicherungen unberührt |
+| `compression` | `false` | komprimieren; nicht in SQL Server Express |
+| `verify` | `true` | Datei danach mit `RESTORE VERIFYONLY` prüfen |
+
+Output: `path` (auf dem Rechner des SQL Servers), `name`.
+
+- **Die Datei schreibt SQL Server selbst,** nicht Runnel. Läuft Runnel auf einem anderen Rechner, ist eine Freigabe
+  (`\\nas\backup\sql`) am einfachsten: SQL Server schreibt dorthin, und `backup.rotate` räumt denselben Ordner auf.
+- **Zeit:** Große Datenbanken brauchen `timeout` am Schritt, z. B. `timeout: 3h`; es gilt für Sicherung und Prüfung
+  zusammen.
+- Datenbank und Pfad gehen als Parameter ins SQL, nie als Text.
+
+```yaml
+  - id: erp
+    type: backup.sqlserver
+    timeout: 2h
+    with:
+      connection: erp-db
+      database: ERP
+      folder: \\nas\backup\sql
+  - id: rotate
+    type: backup.rotate
+    with:
+      folder: \\nas\backup\sql
+      prefix: ERP
+```
 
 ### `backup.rotate` – alte Sicherungen löschen
 
@@ -115,6 +154,7 @@ Benutzer.
 ```bash
 make test                                # Regeln der Aufbewahrung (node --test)
 make check RUNNEL_BIN=$(ci/get-runnel.sh 1.1.0-alpha.2)   # mit echtem Runnel
+make check-sqlserver RUNNEL_BIN=…        # backup.sqlserver gegen SQL Server im Container (Docker)
 make dist                                # Release-Archiv
 ```
 

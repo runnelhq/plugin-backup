@@ -1,0 +1,58 @@
+# Used by ci/check-sqlserver.sh: creates a small database, backs it up twice (the second
+# time copy-only and compressed, with the name of the database as prefix) and keeps the newest one.
+kind: Workflow
+apiVersion: runnel/v1
+parameters:
+  - name: SERVER_FOLDER
+  - name: LOCAL_FOLDER
+outputs:
+  - name: FIRST
+    type: string
+    value: "{{ results.first.output.path }}"
+  - name: SECOND
+    type: string
+    value: "{{ results.second.output.name }}"
+  - name: KEPT
+    type: string
+    value: "{{ join(results.rotate.output.kept, ',') }}"
+actions:
+  - id: start
+    type: core.start
+  - id: create
+    type: db.execute
+    with:
+      connection: sql
+      sql: |
+        IF DB_ID('backuptest') IS NULL CREATE DATABASE backuptest;
+  - id: first
+    type: backup.sqlserver
+    with:
+      connection: sql
+      database: backuptest
+      folder: ${SERVER_FOLDER}
+  - id: wait
+    type: core.wait
+    with:
+      duration: 1s
+  - id: second
+    type: backup.sqlserver
+    with:
+      connection: sql
+      database: backuptest
+      folder: ${SERVER_FOLDER}/
+      copyOnly: true
+      compression: true
+  - id: rotate
+    type: backup.rotate
+    with:
+      folder: ${LOCAL_FOLDER}
+      prefix: backuptest
+      daily: 0
+      weekly: 0
+      monthly: 0
+links:
+  - { from: start, to: create }
+  - { from: create, to: first }
+  - { from: first, to: wait }
+  - { from: wait, to: second }
+  - { from: second, to: rotate }

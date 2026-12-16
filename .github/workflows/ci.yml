@@ -53,6 +53,21 @@ jobs:
       - name: Trust, validate and run the plugin
         run: bash ci/check.sh
 
+  sqlserver:
+    name: SQL Server (backup.sqlserver)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download Runnel ${{ env.RUNNEL_VERSION }}
+        run: |
+          program=$(ci/get-runnel.sh "$RUNNEL_VERSION")
+          echo "RUNNEL=$PWD/$program" >> "$GITHUB_ENV"
+      - name: Back up a database in SQL Server (container) and rotate
+        run: bash ci/check-sqlserver.sh
+
   runnel-main:
     name: Runnel (main)
     runs-on: ubuntu-latest

@@ -1,0 +1,116 @@
+# Backs up a SQL Server database into <prefix>-yyyyMMdd-HHmmss.bak, with checksums, and
+# checks the file with RESTORE VERIFYONLY. SQL Server itself writes the file: folder is a
+# folder on the computer of the SQL Server, writable for its service account. With a
+# share that Runnel reaches too, backup.rotate can keep generations of the files.
+# Database and path go into the SQL as parameters, never as text. For a large database,
+# set timeout on the step that uses this action (e.g. timeout: 3h); it covers backup and
+# check together.
+apiVersion: runnel/v1
+kind: Action
+label: Back Up SQL Server Database
+description: Backs up a SQL Server database into a file with the date and time in its name and verifies it
+category: database
+with:
+  connection:
+    type: string
+    format: connection
+    connectionTypes: [sqlserver]
+    required: true
+    description: Connection to the SQL Server; its login needs the right to back up the database (db_backupoperator or sysadmin)
+    example: erp-db
+  database:
+    type: string
+    required: true
+    description: Name of the database to back up
+    example: ERP
+  folder:
+    type: string
+    required: true
+    description: Folder on the computer of the SQL Server, writable for its service account, e.g. D:\Backup\SQL or \\nas\backup\sql; not a folder of the computer Runnel runs on, unless both are the same
+    example: D:\Backup\SQL
+  prefix:
+    type: string
+    default: ""
+    description: Start of the file name; letters, digits, _, . and -; empty, the name of the database
+  copyOnly:
+    type: boolean
+    default: false
+    description: A copy-only backup that leaves the sequence of differential and log backups alone
+  compression:
+    type: boolean
+    default: false
+    description: Compress the backup; not in SQL Server Express
+  verify:
+    type: boolean
+    default: true
+    description: Check the file afterwards with RESTORE VERIFYONLY (readable, checksums correct)
+outputs:
+  path:
+    type: string
+    description: Path of the file on the computer of the SQL Server
+    value: "{{ results.name.output.path }}"
+  name:
+    type: string
+    description: Name of the file
+    value: "{{ results.name.output.name }}"
+limits:
+  - "Takes as long as SQL Server needs; set timeout on the step that uses it (inner steps stop after 24h)"
+errors: Fails when the prefix (or the name of the database used as prefix) has other characters than letters, digits, _, . and -, when SQL Server cannot write to the folder, when the login may not back up the database, when compression is not supported (SQL Server Express), or when the check finds the file damaged.
+example: |
+  type: backup.sqlserver
+  with:
+    connection: erp-db
+    database: ERP
+    folder: \\nas\backup\sql
+actions:
+  - id: start
+    type: core.start
+  - id: name
+    type: core.script
+    with:
+      script: |
+        const naming = require('./scripts/naming.js');
+        const name = naming.backupName(params.prefix || params.database, params.stamp, 'bak');
+        return { name: name, path: naming.serverPath(params.folder, name) };
+      params:
+        prefix: "{{ with.prefix }}"
+        database: "{{ with.database }}"
+        folder: "{{ with.folder }}"
+        stamp: "{{ formatDate(now(), 'yyyyMMdd-HHmmss') }}"
+  - id: backup
+    type: db.execute
+    with:
+      connection: "{{ with.connection }}"
+      timeout: 24h # the limit is the timeout of the action that uses backup.sqlserver
+      # The options are no values, so each combination is a statement of its own.
+      sql: |
+        IF @copyOnly = 'true' AND @compression = 'true'
+          BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COPY_ONLY, COMPRESSION;
+        ELSE IF @copyOnly = 'true'
+          BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COPY_ONLY;
+        ELSE IF @compression = 'true'
+          BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COMPRESSION;
+        ELSE
+          BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT;
+      params:
+        database: "{{ with.database }}"
+        file: "{{ results.name.output.path }}"
+        copyOnly: "{{ with.copyOnly ? 'true' : 'false' }}"
+        compression: "{{ with.compression ? 'true' : 'false' }}"
+  - id: check
+    type: db.execute
+    with:
+      connection: "{{ with.connection }}"
+      timeout: 24h
+      sql: RESTORE VERIFYONLY FROM DISK = @file WITH CHECKSUM;
+      params:
+        file: "{{ results.name.output.path }}"
+links:
+  - { from: start, to: name }
+  - { from: name, to: backup }
+  - { from: backup, to: check, when: "{{ result.success && with.verify }}" }
+layout:
+  start:  { x: 40, y: 120 }
+  name:   { x: 280, y: 120 }
+  backup: { x: 520, y: 120 }
+  check:  { x: 760, y: 120 }
