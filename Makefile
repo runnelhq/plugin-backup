@@ -1,13 +1,13 @@
 # Runnel-Plugin ohne Programm (nur zusammengesetzte Actions). Name und Version kommen aus
 # der einzigen Datei <name>/<name>.plugin.yaml (ci/plugin-name.sh).
-# Ziele: make test | check | dist
+# Ziele: make test | check | check-sqlserver | dist
 NAME       := $(shell bash ci/plugin-name.sh)
 VERSION    := $(shell sed -n 's/^version: *\([^ #]*\).*/\1/p' $(NAME)/$(NAME).plugin.yaml)
 ARCHIVE    := runnel-plugin-$(NAME)_$(VERSION).zip
 # Runnel für die Prüfung mit echtem Runnel, z. B. RUNNEL_BIN=../runnel/bin/runnel
 RUNNEL_BIN ?= runnel
 
-.PHONY: test check dist clean
+.PHONY: test check check-sqlserver dist clean
 
 ## test: Skripte des Plugins mit Node testen
 test:
@@ -16,6 +16,10 @@ test:
 ## check: Plugin in einem Beispielprojekt freigeben, prüfen und ausführen (braucht Runnel)
 check:
 	RUNNEL=$(RUNNEL_BIN) bash ci/check.sh
+
+## check-sqlserver: backup.sqlserver gegen SQL Server im Container (Docker, Linux)
+check-sqlserver:
+	RUNNEL=$(RUNNEL_BIN) bash ci/check-sqlserver.sh
 
 ## dist: Archiv runnel-plugin-<name>_<version>.zip mit dem Ordner <name>/ und SHA256SUMS;
 ## prüft, dass nur der Plugin-Ordner mit Plugin-Datei und LICENSE darin ist

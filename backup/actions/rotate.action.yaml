@@ -88,7 +88,7 @@ actions:
 links:
   - { from: start, to: select }
   - { from: select, to: report }
-  - { from: report, to: delete, when: "{{ !with.dryRun && len(results.select.output.remove) > 0 }}" }
+  - { from: report, to: delete, when: "{{ result.success && !with.dryRun && len(results.select.output.remove) > 0 }}" }
 layout:
   start:  { x: 40, y: 120 }
   select: { x: 280, y: 120 }

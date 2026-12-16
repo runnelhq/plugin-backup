@@ -19,11 +19,12 @@ in den Issues.
 |---|---|
 | Regeln der Aufbewahrung testen | `make test` (Node 22, `node --test`) |
 | Mit echtem Runnel prüfen | `make check RUNNEL_BIN=<pfad>/runnel` – Beispielprojekt mit Plugin anlegen, freigeben, `validate`, Workflows ausführen und Ergebnisse prüfen (`ci/check.sh`) |
+| SQL Server prüfen | `make check-sqlserver RUNNEL_BIN=<pfad>/runnel` – startet SQL Server im Container (Docker, Linux; `DOCKER="sudo docker"` bei Bedarf), sichert eine Datenbank zweimal und rotiert (`ci/check-sqlserver.sh`, Dateien in `ci/sqlserver/`) |
 | Runnel-Release laden | `ci/get-runnel.sh 1.1.0-alpha.2` → gibt den Pfad des Programms aus (unter `bin/`) |
 | Release-Archiv | `make dist` → `dist/runnel-plugin-backup_<version>.zip` und `SHA256SUMS` |
 | Release | Datum in `CHANGELOG.md` setzen und `version` in `backup/backup.plugin.yaml` prüfen, dann Tag `v<version>` pushen oder „Release“ von Hand mit der Version starten; der Workflow prüft Version und CHANGELOG (`ci/release-notes.sh`), testet mit Runnel, baut das Archiv, erzeugt den Herkunftsnachweis und veröffentlicht. Eine Version mit `-` (z. B. `0.1.0-rc.1`) wird Vorabversion |
 
-**Vor jedem Push:** `make test` und `make check` grün.
+**Vor jedem Push:** `make test` und `make check` grün, bei Änderungen an `backup.sqlserver` auch `make check-sqlserver`.
 
 ## Struktur
 
@@ -46,6 +47,10 @@ in den Issues.
 - **Löschen** nur, was das Plugin selbst angelegt hat (Muster `<prefix>-yyyyMMdd-HHmmss.<endung>` und die zugehörige
   `.sha256`); die neueste Sicherung bleibt immer. Jede Änderung an `scripts/select.js` kommt mit Tests in
   `test/select.test.js`, jede neue Fähigkeit eines Bausteins mit einer Prüfung in `ci/check.sh`.
+- **Links mit Ausdruck** (`when: "{{ … }}"`) folgen Runnel unabhängig von Erfolg oder Fehler des Vorgängers, und ein
+  gefolgter Link gilt als Behandlung des Fehlers. Deshalb immer `result.success && …` schreiben, sonst geht ein Fehler
+  verloren.
+- **Werte für `params` von `db.execute`** sind Text: Boolean und Zahlen umwandeln (`{{ x ? 'true' : 'false' }}`).
 - **Zeiten** stehen im Namen der Sicherung (lokale Zeit des Laufs); die Regeln lesen sie aus dem Namen, nicht aus
   `modified`.
 - **Version** in `backup/backup.plugin.yaml` (SemVer, passt zum Tag); `requires` und `RUNNEL_VERSION` in

@@ -57,10 +57,7 @@ actions:
     type: core.script
     with:
       script: |
-        if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(params.prefix)) {
-          throw new Error('prefix "' + params.prefix + '" is not allowed: use letters, digits, _, . and -, starting with a letter or digit');
-        }
-        return params.prefix + '-' + params.stamp + '.' + params.format;
+        return require('./scripts/naming.js').backupName(params.prefix, params.stamp, params.format);
       params:
         prefix: "{{ with.prefix }}"
         stamp: "{{ formatDate(now(), 'yyyyMMdd-HHmmss') }}"
