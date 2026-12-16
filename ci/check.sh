@@ -42,12 +42,13 @@ for used in 'core.script (!)' 'file.delete (!)' 'archive.create (!)'; do
   grep -qF "$used" "$work/plugins.txt" || fail "runnel plugins does not show $used"
 done
 
-step "Back up data/ and rotate (nightly.workflow.yaml)"
+step "Back up data/, verify and rotate (nightly.workflow.yaml)"
 result=$(run "$project/workflows/nightly.workflow.yaml")
 archive=$(value outputs.ARCHIVE <<<"$result")
 [[ $archive =~ ^data-[0-9]{8}-[0-9]{6}\.zip$ ]] || fail "unexpected archive name: $archive"
 [[ -f $project/backups/$archive ]] || fail "archive $archive is missing in backups/"
 [[ $(value outputs.KEPT <<<"$result") == 1 ]] || fail "rotate should keep the one backup"
+[[ -z $(ls -A "$project/temp" 2>/dev/null) ]] || fail "verify left files in temp/"
 
 step "Rotate made-up backups (rotate.workflow.yaml)"
 # 60 daily backups from 30.11.2026 backwards, a .sha256 for one that goes and for one
@@ -91,6 +92,26 @@ if "$runnel" run --history none "$project/workflows/age.workflow.yaml" --param F
   fail "check-age accepted an empty folder"
 fi
 grep -q 'no backup with prefix "data" in empty' "$work/log.txt" || { cat "$work/log.txt"; fail "check-age: no message about the empty folder"; }
+
+step "Verify backups (verify.workflow.yaml)"
+mkdir "$project/work"
+echo keep > "$project/work/other.txt"
+result=$(run "$project/workflows/verify.workflow.yaml" --param "BACKUP=backups/$archive")
+[[ $(value outputs.FILES <<<"$result") == 2 ]] || fail "verify: expected 2 files, got $(value outputs.FILES <<<"$result")"
+# A damaged copy: the first half of the archive.
+damaged=data-20261201-020000.zip
+head -c $(( $(wc -c <"$project/backups/$archive") / 2 )) "$project/backups/$archive" >"$project/backups/$damaged"
+if "$runnel" run --history none "$project/workflows/verify.workflow.yaml" --param "BACKUP=backups/$damaged" >"$work/log.txt" 2>&1; then
+  fail "verify accepted a damaged archive"
+fi
+grep -q "$damaged cannot be unpacked" "$work/log.txt" || { cat "$work/log.txt"; fail "verify: no message about the damaged archive"; }
+rm "$project/backups/$damaged"
+if "$runnel" run --history none "$project/workflows/verify.workflow.yaml" --param "BACKUP=backups/x.bak" >"$work/log.txt" 2>&1; then
+  fail "verify accepted a .bak file"
+fi
+grep -q 'no archive backup.verify can check' "$work/log.txt" || { cat "$work/log.txt"; fail "verify: no message about the .bak file"; }
+left=$(cd "$project/work" && ls -A | tr '\n' ' ')
+[[ $left == "other.txt " ]] || fail "verify left files in work/: $left"
 
 echo
 echo "All checks passed."

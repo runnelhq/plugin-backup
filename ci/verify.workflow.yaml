@@ -1,0 +1,19 @@
+# Used by ci/check.sh: checks a backup with backup.verify.
+kind: Workflow
+apiVersion: runnel/v1
+parameters:
+  - name: BACKUP
+outputs:
+  - name: FILES
+    type: int
+    value: "{{ results.verify.output.files }}"
+actions:
+  - id: start
+    type: core.start
+  - id: verify
+    type: backup.verify
+    with:
+      path: ${BACKUP}
+      workFolder: work
+links:
+  - { from: start, to: verify }
