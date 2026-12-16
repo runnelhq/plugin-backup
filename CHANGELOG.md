@@ -11,4 +11,6 @@
 - `backup.sqlserver`: SQL-Server-Datenbank mit Prüfsummen in `<prefix>-yyyyMMdd-HHmmss.bak` sichern und mit
   `RESTORE VERIFYONLY` prüfen; Optionen `copyOnly` und `compression`. `backup.rotate` räumt die Dateien auf, wenn
   Runnel den Ordner erreicht.
+- `backup.check-age`: schlägt fehl, wenn die neueste Sicherung eines Ordners älter ist als `maxAge` (z. B. `26h`) oder
+  fehlt, mit einer Meldung für einen Fehler-Workflow.
 - Braucht Runnel 1.1 oder neuer (Plugins ohne Programm).

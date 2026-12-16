@@ -1,0 +1,23 @@
+# Checks in the morning that the backup of the night is there: backup.check-age fails
+# when the newest backup in backups/ is older than 26 hours, or missing. With
+# settings.onError in project.yaml, an error workflow can then send a mail to IT.
+kind: Workflow
+apiVersion: runnel/v1
+outputs:
+  - name: NEWEST
+    type: string
+    value: "{{ results.age.output.newest }}"
+actions:
+  - id: start
+    type: core.start
+  - id: age
+    type: backup.check-age
+    with:
+      folder: backups
+      prefix: data
+      maxAge: 26h
+links:
+  - { from: start, to: age }
+layout:
+  start: { x: 40, y: 120 }
+  age:   { x: 280, y: 120 }
