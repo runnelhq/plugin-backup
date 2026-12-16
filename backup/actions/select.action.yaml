@@ -1,0 +1,88 @@
+# Internal helper (internal: true): lists the backups of a folder and chooses which to
+# keep, by generations. Used by backup.rotate; workflows cannot use it directly.
+# The rules are in scripts/select.js (tests: test/select.test.js in the repository).
+apiVersion: runnel/v1
+kind: Action
+label: Select Backups to Keep
+description: Lists the backups of a folder and chooses which to keep and which to remove, by generations
+category: files
+internal: true
+with:
+  folder:
+    type: string
+    required: true
+    description: Folder with the backups, relative to the project folder or absolute
+  prefix:
+    type: string
+    required: true
+    description: Start of the names of the backups, as in backup.folder
+  keepLast:
+    type: integer
+    default: 0
+    description: Keep the newest n backups
+  daily:
+    type: integer
+    default: 7
+    description: Keep the newest backup of each of the last n days that have one
+  weekly:
+    type: integer
+    default: 4
+    description: Keep the newest backup of each of the last n weeks (ISO weeks, starting on Monday) that have one
+  monthly:
+    type: integer
+    default: 12
+    description: Keep the newest backup of each of the last n months that have one
+  yearly:
+    type: integer
+    default: 0
+    description: Keep the newest backup of each of the last n years that have one
+outputs:
+  keep:
+    type: list
+    description: Names of the backups to keep, newest first
+    value: "{{ results.choose.output.keep }}"
+  remove:
+    type: list
+    description: Names of the backups to remove, newest first, with their .sha256 files
+    value: "{{ results.choose.output.remove }}"
+  ignored:
+    type: list
+    description: Names in the folder that are no backups of this prefix; they are never removed
+    value: "{{ results.choose.output.ignored }}"
+  reasons:
+    type: object
+    description: Per kept backup the rules that keep it (newest, keepLast, daily, weekly, monthly, yearly)
+    value: "{{ results.choose.output.reasons }}"
+errors: Fails when the folder does not exist, the prefix has other characters than letters, digits, _, . and -, or a count is negative.
+example: |
+  type: backup.select
+  with:
+    folder: backups
+    prefix: data
+actions:
+  - id: start
+    type: core.start
+  - id: list
+    type: file.list
+    with:
+      folder: "{{ with.folder }}"
+      pattern: "{{ with.prefix }}-*"
+  - id: choose
+    type: core.script
+    with:
+      script: return require('./scripts/select.js').select(params.names, params);
+      params:
+        names: "{{ map(results.list.output, #.name) }}"
+        prefix: "{{ with.prefix }}"
+        keepLast: "{{ with.keepLast }}"
+        daily: "{{ with.daily }}"
+        weekly: "{{ with.weekly }}"
+        monthly: "{{ with.monthly }}"
+        yearly: "{{ with.yearly }}"
+links:
+  - { from: start, to: list }
+  - { from: list, to: choose }
+layout:
+  start:  { x: 40, y: 120 }
+  list:   { x: 280, y: 120 }
+  choose: { x: 520, y: 120 }
