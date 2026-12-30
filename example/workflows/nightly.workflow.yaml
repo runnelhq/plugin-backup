@@ -1,5 +1,6 @@
-# Backs up the folder data/ into backups/, unpacks the backup for a test in temp/ and
-# keeps 7 daily, 4 weekly and 12 monthly backups (the defaults of backup.rotate). With a trigger at night, e.g.
+# Backs up the folder data/ into backups/, unpacks the backup for a test in temp/, copies
+# it to the server of the connection offsite and keeps 7 daily, 4 weekly and 12 monthly
+# backups there and locally (the defaults of backup.rotate). With a trigger at night, e.g.
 # triggers/nightly.trigger.yaml with schedule "0 2 * * *", it replaces a scheduled task
 # with robocopy and forfiles.
 kind: Workflow
@@ -26,6 +27,14 @@ actions:
     with:
       path: "{{ results.backup.output.path }}"
       workFolder: temp
+  # The connection offsite is a local folder here; for production give it the type sftp,
+  # smb, s3 or another server, the workflow stays as it is.
+  - id: offsite
+    type: backup.offsite
+    with:
+      path: "{{ results.backup.output.path }}"
+      connection: offsite
+      folder: data/
   - id: rotate
     type: backup.rotate
     with:
@@ -34,9 +43,11 @@ actions:
 links:
   - { from: start, to: backup }
   - { from: backup, to: verify }
-  - { from: verify, to: rotate }
+  - { from: verify, to: offsite }
+  - { from: offsite, to: rotate }
 layout:
   start:  { x: 40, y: 120 }
   backup: { x: 280, y: 120 }
   verify: { x: 520, y: 120 }
-  rotate: { x: 760, y: 120 }
+  offsite: { x: 760, y: 120 }
+  rotate: { x: 1000, y: 120 }

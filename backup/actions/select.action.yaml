@@ -16,9 +16,9 @@ with:
   connection:
     type: string
     format: connection
-    connectionTypes: [sftp, ftps, ftp, smb, webdav, s3, m365]
+    connectionTypes: [sftp, ftps, ftp, smb, webdav, s3, m365, local]
     default: ""
-    description: Connection of a server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint or OneDrive) with the folder; empty for a local folder
+    description: Connection of a server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint, OneDrive or a local folder) with the folder; empty for a local folder
   prefix:
     type: string
     required: true

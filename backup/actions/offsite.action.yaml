@@ -1,7 +1,7 @@
-# Copies a backup to a server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint or OneDrive) through a
-# connection of the caller, checks the size there and removes older backups of the same
-# prefix on the server by generations, with the rules of backup.rotate. The prefix comes
-# from the name of the backup (<prefix>-yyyyMMdd-HHmmss.<ending>); only files of that
+# Copies a backup to a server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint,
+# OneDrive or a local folder) through a connection of the caller, checks the size there
+# and removes older backups of the same prefix on the server by generations, with the
+# rules of backup.rotate. The prefix comes from the name of the backup (<prefix>-yyyyMMdd-HHmmss.<ending>); only files of that
 # pattern are removed on the server, the newest always stays.
 apiVersion: runnel/v1
 kind: Action
@@ -17,9 +17,9 @@ with:
   connection:
     type: string
     format: connection
-    connectionTypes: [sftp, ftps, ftp, smb, webdav, s3, m365]
+    connectionTypes: [sftp, ftps, ftp, smb, webdav, s3, m365, local]
     required: true
-    description: Connection of the server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint or OneDrive)
+    description: Connection of the server (SFTP, FTPS, FTP, SMB share, WebDAV, S3 bucket, SharePoint, OneDrive or a local folder)
     example: offsite-sftp
   folder:
     type: string
