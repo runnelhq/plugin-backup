@@ -1,0 +1,11 @@
+# Used by ci/check-transfer.sh: a Samba share in a container.
+kind: Connection
+apiVersion: runnel/v1
+description: SMB share for the checks
+type: smb
+with:
+  host: 127.0.0.1
+  port: "4455"
+  share: backup
+  user: ci
+  password: ${env:CI_PASSWORD}

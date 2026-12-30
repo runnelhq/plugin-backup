@@ -1,0 +1,9 @@
+# Used by ci/check-transfer.sh: a WebDAV server (rclone) in a container.
+kind: Connection
+apiVersion: runnel/v1
+description: WebDAV folder for the checks
+type: webdav
+with:
+  url: http://127.0.0.1:8088/
+  user: ci
+  password: ${env:CI_PASSWORD}

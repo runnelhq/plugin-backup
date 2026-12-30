@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Downloads a release of Runnel for this system into bin/runnel-<version>/, checks it
 # against SHA256SUMS and prints the path of the program.
-# Usage: ci/get-runnel.sh 1.1.0-alpha.2
+# Usage: ci/get-runnel.sh 1.1.0
 set -euo pipefail
 
 version=${1:?usage: ci/get-runnel.sh <version>}

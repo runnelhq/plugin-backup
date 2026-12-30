@@ -1,5 +1,6 @@
-# Used by ci/check-sftp.sh: backs up data/, copies the backup to the SFTP server, keeps
-# the newest backup of each of 2 days there and checks the age of the newest on the server.
+# Template for ci/check-transfer.sh, which sets @CONN@ and @FOLDER@ per server: backs up
+# data/, copies the backup to the server, keeps the newest backup of each of 2 days there
+# and checks the age of the newest on the server.
 kind: Workflow
 apiVersion: runnel/v1
 outputs:
@@ -34,16 +35,16 @@ actions:
     type: backup.offsite
     with:
       path: "{{ results.backup.output.path }}"
-      connection: offsite
-      folder: /upload/backup/
+      connection: @CONN@
+      folder: @FOLDER@/
       daily: 2
       weekly: 0
       monthly: 0
   - id: age
     type: backup.check-age
     with:
-      connection: offsite
-      folder: /upload/backup
+      connection: @CONN@
+      folder: @FOLDER@
       prefix: data
       maxAge: 1h
 links:
