@@ -84,19 +84,19 @@ actions:
       timeout: 24h # the limit is the timeout of the action that uses backup.sqlserver
       # The options are no values, so each combination is a statement of its own.
       sql: |
-        IF @copyOnly = 'true' AND @compression = 'true'
+        IF @copyOnly = 1 AND @compression = 1
           BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COPY_ONLY, COMPRESSION;
-        ELSE IF @copyOnly = 'true'
+        ELSE IF @copyOnly = 1
           BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COPY_ONLY;
-        ELSE IF @compression = 'true'
+        ELSE IF @compression = 1
           BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT, COMPRESSION;
         ELSE
           BACKUP DATABASE @database TO DISK = @file WITH CHECKSUM, FORMAT, INIT;
       params:
         database: "{{ with.database }}"
         file: "{{ results.name.output.path }}"
-        copyOnly: "{{ with.copyOnly ? 'true' : 'false' }}"
-        compression: "{{ with.compression ? 'true' : 'false' }}"
+        copyOnly: "{{ with.copyOnly }}"
+        compression: "{{ with.compression }}"
   - id: check
     type: db.execute
     with:

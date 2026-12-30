@@ -6,4 +6,4 @@ apiVersion: runnel/v1
 version: 0.1.0
 description: Back up folders and keep generations of backups
 namespace: backup
-requires: ">=1.1"           # plugins without a program need Runnel 1.1
+requires: ">=1.2"           # local and system.disk need Runnel 1.2

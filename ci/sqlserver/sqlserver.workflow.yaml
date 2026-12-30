@@ -1,5 +1,6 @@
 # Used by ci/check-sqlserver.sh: creates a small database, backs it up twice (the second
-# time copy-only and compressed, with the name of the database as prefix) and keeps the newest one.
+# time copy-only and compressed, with the name of the database as prefix), keeps the newest one
+# and reads the options of both from msdb.
 kind: Workflow
 apiVersion: runnel/v1
 parameters:
@@ -15,6 +16,9 @@ outputs:
   - name: KEPT
     type: string
     value: "{{ join(results.rotate.output.kept, ',') }}"
+  - name: OPTIONS
+    type: string
+    value: "{{ results.options.output.value }}"
 actions:
   - id: start
     type: core.start
@@ -50,9 +54,20 @@ actions:
       daily: 0
       weekly: 0
       monthly: 0
+  # copyOnly and compression as SQL Server recorded them, oldest first: copy-only/compressed.
+  - id: options
+    type: db.query
+    with:
+      connection: sql
+      sql: |
+        SELECT STRING_AGG(CONCAT(CAST(is_copy_only AS int), '/',
+          CASE WHEN compressed_backup_size < backup_size THEN 1 ELSE 0 END), ',')
+          WITHIN GROUP (ORDER BY backup_set_id)
+        FROM msdb.dbo.backupset WHERE database_name = 'backuptest' AND type = 'D';
 links:
   - { from: start, to: create }
   - { from: create, to: first }
   - { from: first, to: wait }
   - { from: wait, to: second }
   - { from: second, to: rotate }
+  - { from: rotate, to: options }

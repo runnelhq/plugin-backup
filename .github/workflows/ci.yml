@@ -17,7 +17,7 @@ concurrency:
 env:
   # Oldest Runnel the plugin supports (requires in backup/backup.plugin.yaml); raise both
   # together. Until Runnel 1.1.0 is out, the newest pre-release of 1.1.
-  RUNNEL_VERSION: 1.1.0
+  RUNNEL_VERSION: 1.2.0-alpha.3
 
 jobs:
   test:
