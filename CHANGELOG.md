@@ -19,4 +19,4 @@
   Größe dort prüfen und auf dem Server Generationen behalten wie `backup.rotate`.
 - `backup.check-age` prüft mit `connection` auch einen Ordner auf einem Server.
 - Das Archiv enthält die Anleitung (`backup/README.md`), im Editor lesbar.
-- Braucht Runnel 1.1 oder neuer (Plugins ohne Programm; `smb`, `webdav` und `s3` für `backup.offsite`).
+- Braucht Runnel 1.2 oder neuer.

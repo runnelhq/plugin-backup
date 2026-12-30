@@ -10,7 +10,7 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 |---|---|
 | Namensraum | `backup` |
 | Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify`, `backup.offsite` |
-| Runnel | ab 1.1 (`requires: ">=1.1"`; Plugins ohne Programm) |
+| Runnel | ab 1.2 (`requires: ">=1.2"`) |
 | Lizenz | MIT |
 
 **Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
@@ -213,7 +213,7 @@ Benutzer.
 
 ```bash
 make test                                # Regeln der Aufbewahrung (node --test)
-make check RUNNEL_BIN=$(ci/get-runnel.sh 1.1.0)         # mit echtem Runnel
+make check RUNNEL_BIN=$(ci/get-runnel.sh 1.2.0-alpha.3) # mit echtem Runnel
 make check-sqlserver RUNNEL_BIN=…        # backup.sqlserver gegen SQL Server im Container (Docker)
 make check-transfer RUNNEL_BIN=…         # backup.offsite gegen SFTP, S3, WebDAV und SMB in Containern (Docker)
 make dist                                # Release-Archiv

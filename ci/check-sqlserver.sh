@@ -56,6 +56,8 @@ second=$(value outputs.SECOND <<<"$result")
 [[ $(value outputs.KEPT <<<"$result") == "$second" ]] || fail "rotate kept $(value outputs.KEPT <<<"$result"), expected $second"
 left=$(ls "$work/backups")
 [[ $left == "$second" ]] || fail "files left: $left"
+# The first backup is neither copy-only nor compressed, the second both.
+[[ $(value outputs.OPTIONS <<<"$result") == "0/0,1/1" ]] || fail "options in msdb: $(value outputs.OPTIONS <<<"$result")"
 
 echo "== A bad prefix is refused before SQL Server is asked"
 sed -i.bak 's/      copyOnly: true/      copyOnly: true\n      prefix: "..\/x"/' "$project/workflows/sqlserver.workflow.yaml"
