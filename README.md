@@ -9,7 +9,7 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | | |
 |---|---|
 | Namensraum | `backup` |
-| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify`, `backup.offsite` |
+| Actions | `backup.folder`, `backup.sqlserver`, `backup.rotate`, `backup.check-age`, `backup.verify`, `backup.offsite`, `backup.check-space` |
 | Runnel | ab 1.2 (`requires: ">=1.2"`) |
 | Lizenz | MIT |
 
@@ -35,7 +35,7 @@ Vor der Freigabe zeigt Runnel, was die Bausteine nutzen:
 
 ```text
 Composite actions of backup (read from their files):
-  uses:    archive.create (!), backup.select, core.check, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!)
+  uses:    archive.create (!), archive.extract (!), backup.select, core.check, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!), system.disk, transfer.delete, transfer.list, transfer.mkdir, transfer.upload
   hosts:   none
   (!) runs programs or code or works with files
 ```
@@ -144,6 +144,23 @@ Mit `connection` (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, Share
 `local`) prüft der Baustein einen Ordner auf einem Server, z. B. den
 von `backup.offsite`.
 
+### `backup.check-space` – Platz vor der Sicherung prüfen
+
+Schlägt fehl, wenn im Ordner der Sicherungen weniger Platz frei ist als `minFree` oder `minPercentFree`. Vor
+`backup.folder` oder `backup.sqlserver` gesetzt, bricht der Lauf früh mit klarer Meldung ab, statt mitten im Schreiben
+an einem vollen Laufwerk zu scheitern. Gemessen wird mit `system.disk` der Platz, der dem Konto des Laufs zur
+Verfügung steht.
+
+| Feld | | |
+|---|---|---|
+| `folder` | Pflicht | Ordner, Laufwerk oder Freigabe der Sicherungen, wird bei Bedarf angelegt, z. B. `D:\backup` oder `\\nas\backup` |
+| `minFree` | leer | mindestens frei, z. B. `20GB` oder `500MB`; Einheiten `B`, `KB`, `MB`, `GB`, `TB` zur Basis 1024 |
+| `minPercentFree` | 0 | mindestens frei in Prozent der Größe |
+
+Mindestens eine der beiden Grenzen ist nötig. Output: `free`, `total` (Bytes), `percentFree`. Die Meldung nennt beides:
+`only 3.2 GB (4.1 %) free in D:\backup; at least 20 GB are needed`. Für `backup.sqlserver` hilft der Baustein nur,
+wenn Runnel den Zielordner selbst erreicht, z. B. als Freigabe – geprüft wird der Platz aus Sicht von Runnel.
+
 ### `backup.verify` – Sicherung probeweise entpacken
 
 Entpackt eine Sicherung von `backup.folder` (`.zip`, `.tar.gz`, `.tgz`, `.tar`) in einen Unterordner
@@ -185,7 +202,7 @@ den echten Server laufen lassen.
 
 ## Beispiel
 
-[`example/workflows/nightly.workflow.yaml`](example/workflows/nightly.workflow.yaml) sichert `data/` nach `backups/`, kopiert
+[`example/workflows/nightly.workflow.yaml`](example/workflows/nightly.workflow.yaml) prüft den freien Platz, sichert `data/` nach `backups/`, kopiert
 die Sicherung über die Connection `offsite` (im Beispiel ein Ordner über `local`) und räumt danach auf, aber nur, wenn
 sich die neue Sicherung entpacken lässt:
 
@@ -193,6 +210,11 @@ sich die neue Sicherung entpacken lässt:
 actions:
   - id: start
     type: core.start
+  - id: space
+    type: backup.check-space
+    with:
+      folder: backups
+      minFree: 100MB
   - id: backup
     type: backup.folder
     with:

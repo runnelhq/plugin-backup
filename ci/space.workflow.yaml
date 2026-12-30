@@ -1,0 +1,26 @@
+# Used by ci/check.sh: checks the free space of the folder backups/.
+kind: Workflow
+apiVersion: runnel/v1
+parameters:
+  - name: MIN_FREE
+    default: 1KB
+  - name: MIN_PERCENT
+    default: "0"
+outputs:
+  - name: FREE
+    type: int
+    value: "{{ results.space.output.free }}"
+  - name: PERCENT
+    type: float
+    value: "{{ results.space.output.percentFree }}"
+actions:
+  - id: start
+    type: core.start
+  - id: space
+    type: backup.check-space
+    with:
+      folder: backups
+      minFree: ${MIN_FREE}
+      minPercentFree: ${MIN_PERCENT}
+links:
+  - { from: start, to: space }

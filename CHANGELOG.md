@@ -20,5 +20,7 @@
 - `backup.check-age` prüft mit `connection` auch einen Ordner auf einem Server.
 - `backup.offsite`, `backup.select` und `backup.check-age` nehmen auch eine Connection vom Typ `local` (ein Ordner, den
   Runnel wie einen Server behandelt), z. B. zum Entwickeln ohne Server.
+- `backup.check-space`: schlägt vor der Sicherung fehl, wenn im Ordner weniger Platz frei ist als `minFree` (z. B.
+  `20GB`) oder `minPercentFree`, mit einer Meldung, die freien und nötigen Platz nennt.
 - Das Archiv enthält die Anleitung (`backup/README.md`), im Editor lesbar.
 - Braucht Runnel 1.2 oder neuer.

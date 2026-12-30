@@ -1,0 +1,80 @@
+# Before a backup: fails when the folder of the backups has less free space than minFree
+# or minPercentFree, with a message that names what is free and what is needed, so a run
+# stops early instead of failing in the middle of writing. Creates the folder if it is
+# missing, as backup.folder would, and measures with system.disk (Runnel 1.2) the space
+# free for the account of the run.
+apiVersion: runnel/v1
+kind: Action
+label: Check Free Space
+description: Fails when a folder has less free space than a limit
+category: files
+with:
+  folder:
+    type: string
+    required: true
+    description: Folder, drive or share of the backups, relative to the project folder or absolute; created if missing
+    example: D:\backup
+  minFree:
+    type: string
+    default: ""
+    description: Least free space, e.g. 20GB or 500MB (units B, KB, MB, GB, TB to the base 1024); empty or 0 for no check
+    example: 20GB
+  minPercentFree:
+    type: number
+    default: 0
+    description: Least free space in percent of the size; 0 for no check
+outputs:
+  free:
+    type: integer
+    description: Free bytes for the account of the run
+    value: "{{ results.disk.output.free }}"
+  total:
+    type: integer
+    description: Size in bytes
+    value: "{{ results.disk.output.total }}"
+  percentFree:
+    type: number
+    description: Free space in percent, to one decimal place
+    value: "{{ results.disk.output.percentFree }}"
+errors: Fails when less space is free than minFree or minPercentFree (the message names both), when neither is given or one is not allowed, and when the folder cannot be created or read.
+example: |
+  type: backup.check-space
+  with:
+    folder: D:\backup
+    minFree: 20GB
+actions:
+  - id: start
+    type: core.start
+  - id: folder
+    type: file.mkdir
+    with:
+      path: "{{ with.folder }}"
+  - id: disk
+    type: system.disk
+    with:
+      path: "{{ with.folder }}"
+  - id: space
+    type: core.script
+    with:
+      script: return require('./scripts/space.js').checkSpace(params.disk, params.minFree, params.minPercentFree, params.folder);
+      params:
+        disk: "{{ results.disk.output }}"
+        minFree: "{{ with.minFree }}"
+        minPercentFree: "{{ with.minPercentFree }}"
+        folder: "{{ with.folder }}"
+  - id: check
+    type: core.check
+    with:
+      condition: "{{ results.space.output.ok }}"
+      message: "{{ results.space.output.message }}"
+links:
+  - { from: start, to: folder }
+  - { from: folder, to: disk }
+  - { from: disk, to: space }
+  - { from: space, to: check }
+layout:
+  start:  { x: 40, y: 120 }
+  folder: { x: 280, y: 120 }
+  disk:   { x: 520, y: 120 }
+  space:  { x: 760, y: 120 }
+  check:  { x: 1000, y: 120 }

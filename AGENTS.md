@@ -35,7 +35,7 @@ in den Issues.
 | `backup/backup.plugin.yaml` | Name, Version, Namensraum, `requires` |
 | `backup/actions/` | eine Datei `<name>.action.yaml` je Baustein (`backup.<name>`); interne Helfer mit `internal: true` |
 | `backup/scripts/` | JavaScript für `core.script`, als CommonJS-Modul (`module.exports`), ohne Node-APIs und ohne Uhr, damit es in Runnel und mit `node --test` gleich läuft |
-| `test/` | Tests der Skripte mit `node --test` |
+| `test/` | Tests der Skripte mit `node --test` (`select`, `age`, `naming`, `space`) |
 | `example/` | Beispielprojekt ohne Plugin-Ordner (`ci/check.sh` kopiert ihn hinein) |
 | `ci/` | `check.sh` (Prüfung mit echtem Runnel), `check-sqlserver.sh` und `check-transfer.sh` (gegen Server im Container, Dateien in `ci/sqlserver/` und `ci/transfer/`), `get-runnel.sh`, `plugin-name.sh` (Name aus `<name>/<name>.plugin.yaml`), `release-notes.sh` (Abschnitt aus `CHANGELOG.md`), Workflows nur für die Prüfung (`*.workflow.yaml`, werden ins Beispielprojekt kopiert) |
 
