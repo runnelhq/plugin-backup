@@ -1,0 +1,19 @@
+# Template for ci/check-transfer.sh: uploads a copy without rotating (rotate: false).
+kind: Workflow
+apiVersion: runnel/v1
+outputs:
+  - name: KEPT
+    type: int
+    value: "{{ len(results.offsite.output.kept) }}"
+actions:
+  - id: start
+    type: core.start
+  - id: offsite
+    type: backup.offsite
+    with:
+      path: again/data-20260104-020000.zip
+      connection: @CONN@
+      folder: @FOLDER@
+      rotate: false
+links:
+  - { from: start, to: offsite }

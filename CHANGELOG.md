@@ -15,7 +15,8 @@
   fehlt, mit einer Meldung für einen Fehler-Workflow.
 - `backup.verify`: Sicherung probeweise in einen Arbeitsordner entpacken und wieder löschen; schlägt fehl, wenn sie
   beschädigt ist.
-- `backup.offsite`: Sicherung über eine Connection (SFTP, FTPS, FTP, SharePoint oder OneDrive) auf einen Server laden,
+- `backup.offsite`: Sicherung über eine Connection (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, SharePoint oder OneDrive) auf einen Server laden,
   Größe dort prüfen und auf dem Server Generationen behalten wie `backup.rotate`.
 - `backup.check-age` prüft mit `connection` auch einen Ordner auf einem Server.
-- Braucht Runnel 1.1 oder neuer (Plugins ohne Programm).
+- Das Archiv enthält die Anleitung (`backup/README.md`), im Editor lesbar.
+- Braucht Runnel 1.1 oder neuer (Plugins ohne Programm; `smb`, `webdav` und `s3` für `backup.offsite`).

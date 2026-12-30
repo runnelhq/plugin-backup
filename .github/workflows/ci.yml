@@ -17,7 +17,7 @@ concurrency:
 env:
   # Oldest Runnel the plugin supports (requires in backup/backup.plugin.yaml); raise both
   # together. Until Runnel 1.1.0 is out, the newest pre-release of 1.1.
-  RUNNEL_VERSION: 1.1.0-alpha.2
+  RUNNEL_VERSION: 1.1.0
 
 jobs:
   test:
@@ -68,8 +68,8 @@ jobs:
       - name: Back up a database in SQL Server (container) and rotate
         run: bash ci/check-sqlserver.sh
 
-  sftp:
-    name: SFTP (backup.offsite)
+  transfer:
+    name: Transfer (backup.offsite)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -80,8 +80,8 @@ jobs:
         run: |
           program=$(ci/get-runnel.sh "$RUNNEL_VERSION")
           echo "RUNNEL=$PWD/$program" >> "$GITHUB_ENV"
-      - name: Copy a backup to an SFTP server (container) and rotate there
-        run: bash ci/check-sftp.sh
+      - name: Copy a backup to SFTP, S3, WebDAV and SMB (containers) and rotate there
+        run: bash ci/check-transfer.sh
 
   runnel-main:
     name: Runnel (main)

@@ -1,0 +1,11 @@
+# Used by ci/check-transfer.sh: an S3-compatible storage (versitygw) in a container.
+kind: Connection
+apiVersion: runnel/v1
+description: S3 bucket for the checks
+type: s3
+with:
+  endpoint: http://127.0.0.1:7070
+  bucket: runnel
+  pathStyle: true
+  accessKey: ci
+  secretKey: ${env:CI_PASSWORD}

@@ -26,7 +26,8 @@ Das Plugin ist der Ordner `backup/` mit der Datei `backup.plugin.yaml`. Er gehö
    Wer mehr Sicherheit will, prüft zusätzlich die Herkunft mit der GitHub-CLI:
    `gh attestation verify runnel-plugin-backup_0.1.0.zip --repo runnelhq/plugin-backup`. Eine SBOM gibt es nicht: Das
    Plugin hat keine Abhängigkeiten, nur eigene YAML-Dateien und ein Skript.
-2. Nach `D:\flows\plugins\` entpacken, sodass `D:\flows\plugins\backup\backup.plugin.yaml` entsteht.
+2. Nach `D:\flows\plugins\` entpacken, sodass `D:\flows\plugins\backup\backup.plugin.yaml` entsteht. Daneben liegen
+   `README.md` (diese Anleitung, im Editor lesbar) und `LICENSE`.
 3. Freigeben: `runnel plugins trust D:\flows` (für den Windows-Dienst zusätzlich `--service` in einer Konsole „als
    Administrator“).
 
@@ -139,7 +140,7 @@ Output: `newest`, `time`, `age` (z. B. `5h12m`). Die Meldung nennt die Sicherung
 `the newest backup with prefix "data" in backups, data-20261214-020000.zip, is 2d5h old; at most 1d2h is allowed`.
 Die Zeit kommt aus dem Namen; ein Wechsel zwischen Sommer- und Winterzeit zählt in echten Stunden.
 
-Mit `connection` (SFTP, FTPS, FTP, SharePoint oder OneDrive) prüft der Baustein einen Ordner auf einem Server, z. B. den
+Mit `connection` (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, SharePoint oder OneDrive) prüft der Baustein einen Ordner auf einem Server, z. B. den
 von `backup.offsite`.
 
 ### `backup.verify` – Sicherung probeweise entpacken
@@ -158,7 +159,8 @@ Output: `name`, `files` (Anzahl der Dateien). Grenzen: höchstens 100 GB entpack
 
 ### `backup.offsite` – Sicherung auf einen Server kopieren
 
-Lädt eine Sicherung über eine Connection des Aufrufers hoch (SFTP, FTPS, FTP, SharePoint oder OneDrive über `m365`),
+Lädt eine Sicherung über eine Connection des Aufrufers hoch (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV wie Nextcloud, S3-Bucket,
+SharePoint oder OneDrive über `m365`),
 vergleicht die Größe auf dem Server mit der lokalen und räumt dort nach denselben Regeln auf wie `backup.rotate`. Der
 Präfix kommt aus dem Namen der Sicherung; auf dem Server löscht der Baustein nur Dateien dieses Musters (und ihre
 `.sha256`), die neueste bleibt immer. Eine Sicherung, die es auf dem Server schon gibt, wird nicht ersetzt.
@@ -166,7 +168,7 @@ Präfix kommt aus dem Namen der Sicherung; auf dem Server löscht der Baustein n
 | Feld | | |
 |---|---|---|
 | `path` | Pflicht | die Sicherung, z. B. `{{ results.backup.output.path }}`; Name `<prefix>-yyyyMMdd-HHmmss.<endung>` |
-| `connection` | Pflicht | Connection des Servers (`sftp`, `ftps`, `ftp`, `m365`) |
+| `connection` | Pflicht | Connection des Servers (`sftp`, `ftps`, `ftp`, `smb`, `webdav`, `s3`, `m365`) |
 | `folder` | Pflicht | Ordner auf dem Server mit `/`, wird bei Bedarf angelegt |
 | `rotate` | `true` | `false`: nur hochladen, nichts löschen |
 | `keepLast`, `daily`, `weekly`, `monthly`, `yearly` | 0, 7, 4, 12, 0 | wie bei `backup.rotate`, für den Server |
@@ -211,9 +213,9 @@ Benutzer.
 
 ```bash
 make test                                # Regeln der Aufbewahrung (node --test)
-make check RUNNEL_BIN=$(ci/get-runnel.sh 1.1.0-alpha.2)   # mit echtem Runnel
+make check RUNNEL_BIN=$(ci/get-runnel.sh 1.1.0)         # mit echtem Runnel
 make check-sqlserver RUNNEL_BIN=…        # backup.sqlserver gegen SQL Server im Container (Docker)
-make check-sftp RUNNEL_BIN=…             # backup.offsite gegen einen SFTP-Server im Container (Docker)
+make check-transfer RUNNEL_BIN=…         # backup.offsite gegen SFTP, S3, WebDAV und SMB in Containern (Docker)
 make dist                                # Release-Archiv
 ```
 

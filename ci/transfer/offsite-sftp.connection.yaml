@@ -1,4 +1,4 @@
-# Used by ci/check-sftp.sh: the SFTP server in a container.
+# Used by ci/check-transfer.sh: the SFTP server in a container.
 kind: Connection
 apiVersion: runnel/v1
 description: SFTP server for the checks
@@ -8,4 +8,4 @@ with:
   port: "2222"
   hostKey: ${env:SFTP_HOSTKEY}
   user: ci
-  password: ${env:SFTP_PASSWORD}
+  password: ${env:CI_PASSWORD}

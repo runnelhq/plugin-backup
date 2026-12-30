@@ -27,7 +27,7 @@ concurrency:
 
 env:
   # Runnel for the check before the release; the same as in ci.yml.
-  RUNNEL_VERSION: 1.1.0-alpha.2
+  RUNNEL_VERSION: 1.1.0
 
 jobs:
   release:
