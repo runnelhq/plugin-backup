@@ -1,8 +1,8 @@
-# Backs up the folder data/ into backups/, unpacks the backup for a test in temp/, copies
-# it to the server of the connection offsite and keeps 7 daily, 4 weekly and 12 monthly
-# backups there and locally (the defaults of backup.rotate). With a trigger at night, e.g.
-# triggers/nightly.trigger.yaml with schedule "0 2 * * *", it replaces a scheduled task
-# with robocopy and forfiles.
+# Checks that backups/ has 100 MB free, backs up the folder data/ into backups/, unpacks
+# the backup for a test in temp/, copies it to the server of the connection offsite and
+# keeps 7 daily, 4 weekly and 12 monthly backups there and locally (the defaults of
+# backup.rotate). With a trigger at night, e.g. triggers/nightly.trigger.yaml with
+# schedule "0 2 * * *", it replaces a scheduled task with robocopy and forfiles.
 kind: Workflow
 apiVersion: runnel/v1
 outputs:
@@ -15,6 +15,11 @@ outputs:
 actions:
   - id: start
     type: core.start
+  - id: space
+    type: backup.check-space
+    with:
+      folder: backups
+      minFree: 100MB
   - id: backup
     type: backup.folder
     with:
@@ -41,13 +46,15 @@ actions:
       folder: backups
       prefix: data
 links:
-  - { from: start, to: backup }
+  - { from: start, to: space }
+  - { from: space, to: backup }
   - { from: backup, to: verify }
   - { from: verify, to: offsite }
   - { from: offsite, to: rotate }
 layout:
-  start:  { x: 40, y: 120 }
-  backup: { x: 280, y: 120 }
-  verify: { x: 520, y: 120 }
-  offsite: { x: 760, y: 120 }
-  rotate: { x: 1000, y: 120 }
+  start:   { x: 40, y: 120 }
+  space:   { x: 280, y: 120 }
+  backup:  { x: 520, y: 120 }
+  verify:  { x: 760, y: 120 }
+  offsite: { x: 1000, y: 120 }
+  rotate:  { x: 1240, y: 120 }

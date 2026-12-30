@@ -114,6 +114,19 @@ grep -q 'no archive backup.verify can check' "$work/log.txt" || { cat "$work/log
 left=$(cd "$project/work" && ls -A | tr '\n' ' ')
 [[ $left == "other.txt " ]] || fail "verify left files in work/: $left"
 
+step "Check the free space (space.workflow.yaml)"
+result=$(run "$project/workflows/space.workflow.yaml")
+[[ $(value outputs.FREE <<<"$result") -gt 1024 ]] || fail "check-space: free $(value outputs.FREE <<<"$result")"
+# No disk has 1024 TB free.
+if "$runnel" run --history none "$project/workflows/space.workflow.yaml" --param MIN_FREE=1024TB >"$work/log.txt" 2>&1; then
+  fail "check-space accepted 1024 TB"
+fi
+grep -q 'only .* free in backups; at least 1024 TB are needed' "$work/log.txt" || { cat "$work/log.txt"; fail "check-space: no message about the space"; }
+if "$runnel" run --history none "$project/workflows/space.workflow.yaml" --param MIN_FREE= --param MIN_PERCENT=100.1 >"$work/log.txt" 2>&1; then
+  fail "check-space accepted 100.1 %"
+fi
+grep -q 'minPercentFree "100.1" is no percentage' "$work/log.txt" || { cat "$work/log.txt"; fail "check-space: no message about minPercentFree"; }
+
 step "Copy to a local folder as server and rotate there (ci/check-transfer.sh local)"
 # Without a container, so on Windows too; the servers in containers: make check-transfer.
 RUNNEL=$runnel bash "$repo/ci/check-transfer.sh" local
