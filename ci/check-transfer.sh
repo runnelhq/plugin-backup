@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Checks backup.offsite and backup.check-age with a connection against real servers in
-# containers (Docker, Linux): SFTP, S3, WebDAV and SMB. For each it uploads a backup,
-# checks its size, rotates on the server and checks the age there.
-# Usage: RUNNEL=/path/to/runnel ci/check-transfer.sh [sftp s3 webdav smb]
+# containers (Docker, Linux): SFTP, S3, WebDAV and SMB, and with a local folder as server
+# (connection type local, no container; also on Windows with Git Bash). For each it uploads
+# a backup, checks its size, rotates on the server and checks the age there.
+# Usage: RUNNEL=/path/to/runnel ci/check-transfer.sh [sftp s3 webdav smb local]
 # Set DOCKER for e.g. "sudo docker"; the images below are pinned.
 set -euo pipefail
 
@@ -86,6 +87,12 @@ start_smb() {
     -u "ci;$CI_PASSWORD" -s "backup;/share;yes;no;no;ci" >/dev/null
   wait_port 4455 smb
   folder=backup dir=$work/smb/backup
+}
+
+start_local() {
+  # The connection names the folder offsite/ of the project; the run creates it.
+  mkdir -p "$project/offsite/backup"
+  folder=backup dir=$project/offsite/backup
 }
 
 # workflow writes a template of ci/transfer for one server into the project.

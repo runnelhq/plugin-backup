@@ -1,0 +1,9 @@
+# Stands in for the server of the copies away from this computer: the folder offsite/ of
+# the project (type local, Runnel 1.2). For production change the type and the fields,
+# e.g. to sftp with host, user and password: ${secret:OFFSITE_PASSWORD}.
+kind: Connection
+apiVersion: runnel/v1
+description: Folder that stands in for the backup server
+type: local
+with:
+  path: offsite

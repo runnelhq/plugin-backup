@@ -49,6 +49,7 @@ archive=$(value outputs.ARCHIVE <<<"$result")
 [[ -f $project/backups/$archive ]] || fail "archive $archive is missing in backups/"
 [[ $(value outputs.KEPT <<<"$result") == 1 ]] || fail "rotate should keep the one backup"
 [[ -z $(ls -A "$project/temp" 2>/dev/null) ]] || fail "verify left files in temp/"
+cmp -s "$project/backups/$archive" "$project/offsite/data/$archive" || fail "offsite: $archive is missing in offsite/data/"
 
 step "Rotate made-up backups (rotate.workflow.yaml)"
 # 60 daily backups from 30.11.2026 backwards, a .sha256 for one that goes and for one
@@ -112,6 +113,10 @@ fi
 grep -q 'no archive backup.verify can check' "$work/log.txt" || { cat "$work/log.txt"; fail "verify: no message about the .bak file"; }
 left=$(cd "$project/work" && ls -A | tr '\n' ' ')
 [[ $left == "other.txt " ]] || fail "verify left files in work/: $left"
+
+step "Copy to a local folder as server and rotate there (ci/check-transfer.sh local)"
+# Without a container, so on Windows too; the servers in containers: make check-transfer.
+RUNNEL=$runnel bash "$repo/ci/check-transfer.sh" local
 
 echo
 echo "All checks passed."

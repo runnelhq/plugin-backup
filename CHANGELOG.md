@@ -18,5 +18,7 @@
 - `backup.offsite`: Sicherung über eine Connection (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, SharePoint oder OneDrive) auf einen Server laden,
   Größe dort prüfen und auf dem Server Generationen behalten wie `backup.rotate`.
 - `backup.check-age` prüft mit `connection` auch einen Ordner auf einem Server.
+- `backup.offsite`, `backup.select` und `backup.check-age` nehmen auch eine Connection vom Typ `local` (ein Ordner, den
+  Runnel wie einen Server behandelt), z. B. zum Entwickeln ohne Server.
 - Das Archiv enthält die Anleitung (`backup/README.md`), im Editor lesbar.
 - Braucht Runnel 1.2 oder neuer.

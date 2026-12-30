@@ -1,0 +1,8 @@
+# Used by ci/check-transfer.sh: a folder of the project that stands in for a server
+# (Runnel 1.2), without a container, so the check runs on Windows as well.
+kind: Connection
+apiVersion: runnel/v1
+description: Local folder for the checks
+type: local
+with:
+  path: offsite
