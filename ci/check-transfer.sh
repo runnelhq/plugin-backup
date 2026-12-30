@@ -83,7 +83,7 @@ start_smb() {
   chmod -R 777 "$work/smb"
   $docker run -d --name "runnel-backup-smb-$id" -p 127.0.0.1:4455:445 -v "$work/smb:/share" \
     dperson/samba@sha256:66088b78a19810dd1457a8f39340e95e663c728083efa5fe7dc0d40b2478e869 \
-    -u "ci;$CI_PASSWORD" -s "backup;/share;yes;no;no;ci" -p >/dev/null
+    -u "ci;$CI_PASSWORD" -s "backup;/share;yes;no;no;ci" >/dev/null
   wait_port 4455 smb
   folder=backup dir=$work/smb/backup
 }
