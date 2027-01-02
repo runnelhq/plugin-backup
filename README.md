@@ -13,7 +13,7 @@ in YAML und einem Skript; im Editor lässt sich jeder Schritt nachlesen.
 | Runnel | ab 1.2 (`requires: ">=1.2"`) |
 | Lizenz | MIT |
 
-**Stand:** v0.1.0 in Arbeit. Geplant: Prüfsummen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
+**Stand:** v0.1.0. Geplant: Prüfsummen ([Issues](https://github.com/runnelhq/plugin-backup/issues)).
 
 ## Installieren
 
@@ -31,17 +31,19 @@ Das Plugin ist der Ordner `backup/` mit der Datei `backup.plugin.yaml`. Er gehö
 3. Freigeben: `runnel plugins trust D:\flows` (für den Windows-Dienst zusätzlich `--service` in einer Konsole „als
    Administrator“).
 
-Vor der Freigabe zeigt Runnel, was die Bausteine nutzen:
+Bei der Freigabe zeigt Runnel, was die Bausteine nutzen:
 
 ```text
-Composite actions of backup (read from their files):
+Plugin backup 0.1.0 (namespace backup)
+  program: – (composite actions only)
   uses:    archive.create (!), archive.extract (!), backup.select, core.check, core.log, core.script (!), core.start, db.execute, file.delete (!), file.list (!), file.mkdir (!), system.disk, transfer.delete, transfer.list, transfer.mkdir, transfer.upload
-  hosts:   none
+  hosts:   host from the caller
   (!) runs programs or code or works with files
 ```
 
 Das Plugin arbeitet mit Dateien und löscht Sicherungen. Mit einem Server spricht es nur über eine Connection, die der
-Workflow übergibt (`backup.sqlserver`); feste Adressen hat es nicht. Jede Änderung im Ordner hebt die
+Workflow übergibt (`backup.sqlserver`, `backup.offsite` und mit `connection` auch `backup.check-age`); feste Adressen
+hat es nicht („host from the caller“). Jede Änderung im Ordner hebt die
 Freigabe auf.
 
 ## Bausteine
@@ -249,7 +251,7 @@ Benutzer.
 
 ```bash
 make test                                # Regeln der Aufbewahrung (node --test)
-make check RUNNEL_BIN=$(ci/get-runnel.sh 1.2.0-alpha.3) # mit echtem Runnel
+make check RUNNEL_BIN=$(ci/get-runnel.sh 1.2.0)         # mit echtem Runnel
 make check-sqlserver RUNNEL_BIN=…        # backup.sqlserver gegen SQL Server im Container (Docker)
 make check-transfer RUNNEL_BIN=…         # backup.offsite gegen SFTP, S3, WebDAV und SMB in Containern (Docker)
 make dist                                # Release-Archiv

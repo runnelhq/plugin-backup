@@ -1,6 +1,6 @@
 # Änderungen
 
-## v0.1.0 (unveröffentlicht)
+## v0.1.0 (2027-01-02)
 
 ### Neu
 
@@ -15,8 +15,8 @@
   fehlt, mit einer Meldung für einen Fehler-Workflow.
 - `backup.verify`: Sicherung probeweise in einen Arbeitsordner entpacken und wieder löschen; schlägt fehl, wenn sie
   beschädigt ist.
-- `backup.offsite`: Sicherung über eine Connection (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, SharePoint oder OneDrive) auf einen Server laden,
-  Größe dort prüfen und auf dem Server Generationen behalten wie `backup.rotate`.
+- `backup.offsite`: Sicherung über eine Connection (SFTP, FTPS, FTP, Windows-Freigabe über SMB, WebDAV, S3, SharePoint
+  oder OneDrive) auf einen Server laden, Größe dort prüfen und auf dem Server Generationen behalten wie `backup.rotate`.
 - `backup.check-age` prüft mit `connection` auch einen Ordner auf einem Server.
 - `backup.offsite`, `backup.select` und `backup.check-age` nehmen auch eine Connection vom Typ `local` (ein Ordner, den
   Runnel wie einen Server behandelt), z. B. zum Entwickeln ohne Server.
